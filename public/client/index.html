@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en"> <!-- page language is English -->
+<head> <!-- page settings -->
+  <!-- Client dashboard: pick a broken part on the car, post a request, compare offers, chat and follow the job. -->
+  <!-- Text from users is always added by our script with textContent. Live updates come through Socket.IO. -->
+  <meta charset="UTF-8" /> <!-- letters like Rs. and ★ show correctly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- fit the phone screen -->
+  <title>Auto Link - Client</title> <!-- browser tab title -->
+  <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" /> <!-- map styles (Leaflet) -->
+  <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours, buttons and fields -->
+  <link rel="stylesheet" href="/css/app.css" /> <!-- dashboard layout -->
+</head> <!-- end of head -->
+<body class="app"> <!-- dark app layout -->
+  <!-- Sidebar on desktop, bottom menu on phones -->
+  <aside class="sidebar"> <!-- icon sidebar (bottom menu on phones) -->
+    <a class="logo" href="/" aria-label="Auto Link home">A<span>L</span></a> <!-- small logo, links home -->
+    <nav class="nav" aria-label="Main menu"> <!-- menu buttons -->
+      <a class="nav-item" href="#home" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a> <!-- menu: show the home view -->
+      <a class="nav-item" href="#requests" data-view="requests"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Requests</a> <!-- menu: show the requests view -->
+      <a class="nav-item" href="#cars" data-view="cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M3 13l2-6h14l2 6v4h-2M5 17H3v-4M7 17a2 2 0 1 0 0 .01M17 17a2 2 0 1 0 0 .01"/></svg>My cars</a> <!-- menu: show the cars view -->
+      <button class="nav-item" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4"/></svg>Log out</button> <!-- log out button (ui.js) -->
+    </nav> <!-- end of menu -->
+  </aside> <!-- end of sidebar -->
+
+  <main class="app-main"> <!-- main area -->
+    <!-- Greeting, the car's name and one main button -->
+    <header class="app-head"> <!-- greeting area -->
+      <div> <!-- title text block -->
+        <p class="hello" id="hello">Hello</p> <!-- filled by ui.js, e.g. "Good morning, Ali" -->
+        <h1 class="head-title" id="head-title">Your car</h1> <!-- big title -->
+        <p class="head-sub" id="head-sub">Tap the part that needs work.</p> <!-- line under the title -->
+      </div> <!-- end of box -->
+      <div class="head-actions"><a class="btn" id="main-btn" href="#home">Post a request</a></div> <!-- the one main button -->
+    </header> <!-- end of greeting -->
+
+    <!-- HOME: car picker, request form, current job and offers -->
+    <section class="view" id="view-home"> <!-- home view (shown by the menu) -->
+      <div class="bento"> <!-- grid of tiles -->
+        <div class="tile span-4 row-2 picker"> <!-- big tile with the SVG car -->
+          <div class="tile-head"><p class="tile-title">What needs fixing?</p><span class="tile-label">Tap a part</span></div> <!-- tile title -->
+          <svg viewBox="0 0 800 330" role="group" aria-label="Car parts"> <!-- flat car drawing; each part can be tapped -->
+            <ellipse class="car-shadow" cx="410" cy="300" rx="350" ry="16" /> <!-- shadow under the car -->
+            <path class="car-part car-body" data-part="paint" tabindex="0" role="button" aria-label="Paint and body"
+              d="M765 250 L672 250 A62 62 0 0 0 548 250 L252 250 A62 62 0 0 0 128 250 L58 250 C46 226 50 200 80 190 L122 180 C176 170 226 166 268 160 C318 118 366 98 436 96 L500 96 C560 98 602 126 638 160 L716 172 C752 180 770 208 765 250 Z" /> <!-- car body = Paint and body -->
+            <path class="car-glass" d="M290 160 C328 126 368 110 432 108 L458 108 L458 160 Z" /> <!-- front window -->
+            <path class="car-glass" d="M474 108 L500 108 C548 110 584 132 614 160 L474 160 Z" /> <!-- rear window -->
+            <path class="car-line" d="M466 104 L466 244 M300 166 L300 244 M628 166 L628 214" /> <!-- door lines -->
+            <g class="car-part" data-part="engine" tabindex="0" role="button" aria-label="Engine"> <!-- engine (Enter or Space also works) -->
+              <rect x="604" y="176" width="88" height="46" rx="9" /> <!-- engine block -->
+              <rect x="614" y="166" width="14" height="12" rx="3" /><rect x="636" y="166" width="14" height="12" rx="3" /><rect x="658" y="166" width="14" height="12" rx="3" /> <!-- three cylinders -->
+            </g> <!-- end of part group -->
+            <g class="car-part" data-part="battery" tabindex="0" role="button" aria-label="Battery"> <!-- battery -->
+              <rect x="552" y="190" width="40" height="30" rx="5" /><rect x="558" y="182" width="8" height="8" rx="2" /><rect x="578" y="182" width="8" height="8" rx="2" /> <!-- battery box and terminals -->
+            </g> <!-- end of part group -->
+            <g class="car-part" data-part="ac" tabindex="0" role="button" aria-label="AC and radiator"> <!-- AC and radiator -->
+              <rect x="726" y="186" width="22" height="50" rx="4" /> <!-- radiator -->
+              <path d="M732 192 V230 M737 192 V230 M742 192 V230" stroke-width="1.5" /> <!-- fins -->
+            </g> <!-- end of part group -->
+            <g class="car-part" data-part="lights" tabindex="0" role="button" aria-label="Lights"> <!-- lights -->
+              <path d="M738 182 C752 184 762 192 764 204 L744 200 Z" /><rect x="58" y="196" width="16" height="18" rx="4" /> <!-- headlight and tail light -->
+            </g> <!-- end of part group -->
+            <g class="car-part" data-part="tyres" tabindex="0" role="button" aria-label="Tyres" fill-rule="evenodd"> <!-- tyres -->
+              <path d="M134 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M156 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /> <!-- rear tyre (ring shape) -->
+              <path d="M554 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M576 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /> <!-- front tyre -->
+            </g> <!-- end of part group -->
+            <g class="car-part" data-part="brakes" tabindex="0" role="button" aria-label="Brakes"> <!-- brakes -->
+              <circle cx="190" cy="262" r="24" /><circle cx="610" cy="262" r="24" /> <!-- brake discs inside the wheels -->
+            </g> <!-- end of part group -->
+          </svg> <!-- end of drawing -->
+          <div class="picked"><span class="tile-label">You picked</span><strong id="picked-name">Nothing yet</strong></div> <!-- name of the chosen part -->
+          <div class="chips" id="part-chips" aria-label="Parts"></div> <!-- pill buttons for the parts, added by client.js -->
+        </div> <!-- end of box -->
+
+        <div class="tile span-2 row-2" id="form-tile"> <!-- request form tile -->
+          <div class="tile-head"><p class="tile-title">New request</p></div> <!-- tile title -->
+          <form id="request-form" novalidate> <!-- novalidate: we show our own errors beside fields -->
+            <label class="field">Car <select name="car_id" id="car-select"></select><span class="field-error"></span></label> <!-- choose one of your cars -->
+            <label class="field">What is wrong? <textarea name="description" maxlength="500" placeholder="For example: the engine gets too hot in traffic"></textarea><span class="field-error"></span></label> <!-- what is wrong -->
+            <label class="field">Your offer (Rs.) <input type="number" name="offer_price" min="100" step="50" inputmode="numeric" placeholder="1500" /><span class="field-error"></span></label> <!-- offer price -->
+            <div class="field">Location
+              <div class="row"><button class="btn-ghost btn-sm" type="button" id="use-location">Use my location</button><select id="area-select" aria-label="Area"></select></div> <!-- location buttons -->
+              <span class="hint" id="location-hint">Using the centre of Wah Cantt. Drag the pin to your exact place.</span> <!-- explains which location is used -->
+              <div class="map map-pick" id="pick-map" aria-label="Map: drag the pin to your location"></div> <!-- small map with a draggable pin -->
+            </div> <!-- end of box -->
+            <label class="field">Address <input name="address" maxlength="200" placeholder="House, street, area" autocomplete="street-address" /><span class="field-error"></span></label> <!-- exact address (only the accepted mechanic sees it) -->
+            <input type="hidden" name="part" /> <!-- chosen part, set by client.js -->
+            <p class="form-msg" id="request-msg" role="alert"></p> <!-- server errors appear here -->
+            <button class="btn" type="submit" id="request-send">Send request</button> <!-- send the request -->
+          </form> <!-- end of form -->
+        </div> <!-- end of box -->
+
+        <div class="tile span-2" id="job-tile"></div> <!-- current request tile, drawn by client.js -->
+
+        <!-- Live map: shown after an offer is accepted -->
+        <div class="tile span-4" id="map-tile" hidden> <!-- live map tile, hidden until an offer is accepted -->
+          <div class="tile-head"><p class="tile-title">Where is your mechanic?</p><span class="tag tag-blue" id="map-tag">Live</span></div> <!-- title and status tag -->
+          <p class="map-eta" id="map-eta" aria-live="polite">Waiting for the mechanic to start driving.</p> <!-- distance and arrival time, read out by screen readers -->
+          <div class="map" id="job-map" aria-label="Map with your car and the mechanic"></div> <!-- Leaflet draws the map here -->
+          <p class="hint map-legend"><span class="dot dot-client"></span> Your car <span class="dot dot-mechanic"></span> Mechanic</p> <!-- colour key -->
+        </div> <!-- end of box -->
+
+        <div class="tile span-4" id="offers-tile"> <!-- offers tile -->
+          <div class="tile-head"> <!-- title row -->
+            <p class="tile-title">Offers</p> <!-- tile title -->
+            <label class="row"><span class="tile-label">Sort by</span> <!-- sort menu -->
+              <select id="sort" aria-label="Sort offers"> <!-- sort choices -->
+                <option value="best">Best match</option><option value="near">Nearest</option><option value="cheap">Cheapest</option><option value="exp">Most experienced</option> <!-- four ways to sort -->
+              </select> <!-- end of sort menu -->
+            </label> <!-- end of label -->
+          </div> <!-- end of box -->
+          <div class="list" id="offers"></div> <!-- offer cards, drawn by client.js -->
+        </div> <!-- end of box -->
+      </div> <!-- end of box -->
+    </section> <!-- end of view -->
+
+    <!-- REQUESTS: history -->
+    <section class="view" id="view-requests" hidden> <!-- requests view (shown by the menu) -->
+      <div class="bento"><div class="tile span-6"><div class="tile-head"><p class="tile-title">My requests</p></div><div class="list" id="request-list"></div></div></div> <!-- grid of tiles -->
+    </section> <!-- end of view -->
+
+    <!-- CARS: list and add -->
+    <section class="view" id="view-cars" hidden> <!-- cars view (shown by the menu) -->
+      <div class="bento"> <!-- grid of tiles -->
+        <div class="tile span-4"><div class="tile-head"><p class="tile-title">My cars</p></div><div class="list" id="car-list"></div></div> <!-- list of my cars -->
+        <div class="tile span-2"> <!-- add a car tile -->
+          <div class="tile-head"><p class="tile-title">Add a car</p></div> <!-- tile title -->
+          <form id="car-form" novalidate> <!-- add a car form -->
+            <label class="field">Make <input name="make" maxlength="40" placeholder="Toyota" /><span class="field-error"></span></label> <!-- make -->
+            <label class="field">Model <input name="model" maxlength="40" placeholder="Corolla" /><span class="field-error"></span></label> <!-- model -->
+            <label class="field">Year <input type="number" name="year" min="1960" max="2035" inputmode="numeric" placeholder="2018" /><span class="field-error"></span></label> <!-- year -->
+            <p class="form-msg" id="car-msg" role="alert"></p> <!-- errors appear here -->
+            <button class="btn" type="submit" id="car-save">Save car</button> <!-- save -->
+          </form> <!-- end of form -->
+        </div> <!-- end of box -->
+      </div> <!-- end of box -->
+    </section> <!-- end of view -->
+  </main> <!-- end of main area -->
+
+  <script src="/socket.io/socket.io.js"></script> <!-- Socket.IO client, served by the server -->
+  <script src="/js/ui.js"></script> <!-- shared helpers: api, el, toast, states -->
+  <script src="/js/geo.js"></script> <!-- location and distance helpers -->
+  <script src="/vendor/leaflet/leaflet.js"></script> <!-- Leaflet map library -->
+  <script src="/js/map.js"></script> <!-- our small map wrapper -->
+  <script src="/js/chat.js"></script> <!-- chat drawer -->
+  <script src="/js/client.js"></script> <!-- client dashboard logic -->
+</body> <!-- end of page body -->
+</html> <!-- end of document -->

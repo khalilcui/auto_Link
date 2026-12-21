@@ -1,0 +1,95 @@
+/* Auto Link home page styles: the sticky 3D stage, the huge AUTO LINK words, callouts and the landing sections. */
+/* Phones get a stacked layout; reduced motion gets one still screen. */
+.home { overflow-x: hidden; } /* no sideways scroll */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; /* top bar fixed over the page */
+  padding: 14px clamp(16px, 4vw, 48px); background: linear-gradient(var(--asphalt), rgba(21, 24, 27, 0)); } /* fades into the page */
+.nav-links { display: flex; align-items: center; gap: 22px; } /* links on the right */
+.nav-links a:not(.btn-ghost) { color: var(--lane); text-decoration: none; font-weight: 600; font-size: .95rem; } /* plain text links */
+.nav-links a:not(.btn-ghost):hover { color: var(--blue); } /* blue on hover */
+
+/* Scroll story */
+#scroll { position: relative; height: 900vh; } /* very tall area: scrolling through it plays the story */
+.stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; /* stays on screen while #scroll moves */
+  background: radial-gradient(ellipse at 50% 60%, #1f2428 0%, var(--asphalt) 70%); } /* soft spotlight background */
+.bigword { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .22em; margin: 0; z-index: 0; /* AUTO LINK behind the car */
+  font-family: var(--display); font-weight: 900; font-size: 11vw; line-height: .85; letter-spacing: -0.04em; color: var(--lane); /* huge heavy letters */
+  white-space: nowrap; user-select: none; padding-bottom: 6vh; } /* one line, not selectable */
+.bigword span:last-child { color: var(--red); } /* LINK in red */
+#car-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; display: block; touch-action: pan-y; } /* 3D canvas above the words */
+.leader { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; opacity: 0; } /* SVG for the thin label line */
+.leader line { stroke: var(--lane); stroke-width: 1.2; } /* the line */
+.leader circle { fill: var(--red); stroke: var(--lane); stroke-width: 1.5; } /* red dot on the part */
+.callouts { position: absolute; inset: 0; z-index: 3; pointer-events: none; } /* layer for the callouts */
+.callout { position: absolute; right: clamp(20px, 6vw, 96px); top: 50%; width: min(360px, 34vw); transform: translateY(-50%); /* callout card on the right */
+  background: rgba(31, 36, 40, .92); border: 1px solid var(--line); border-radius: 16px; padding: 22px; pointer-events: auto; /* dark see-through card */
+  visibility: hidden; opacity: 0; backdrop-filter: blur(6px); } /* hidden until GSAP shows it */
+.callout .count { color: var(--muted); font-size: .8rem; font-weight: 600; letter-spacing: .08em; } /* "01 / 05" */
+.callout h3 { font-family: var(--display); font-size: 1.7rem; line-height: 1.05; margin: 6px 0 8px; text-transform: uppercase; } /* part name */
+.callout p { color: var(--muted); margin-bottom: 16px; } /* common problems */
+
+.hero-copy { position: absolute; left: clamp(16px, 5vw, 72px); bottom: clamp(24px, 7vh, 72px); z-index: 4; max-width: 440px; } /* hero text at the bottom left */
+.hero-copy .lead { font-size: 1.12rem; margin-bottom: 18px; } /* intro sentence */
+.actions { display: flex; flex-wrap: wrap; gap: 12px; } /* buttons side by side */
+.scroll-hint { position: absolute; right: clamp(16px, 5vw, 72px); bottom: clamp(24px, 7vh, 72px); z-index: 4; color: var(--muted); font-size: .9rem; } /* "Scroll to take it apart" */
+.final { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; /* "Get your car fixed" screen */
+  text-align: center; padding: 0 20px; visibility: hidden; opacity: 0; } /* hidden until the end */
+.final h2 { font-size: clamp(2.4rem, 8vw, 6.5rem); line-height: .95; } /* big heading */
+.final p { color: var(--muted); font-size: 1.1rem; } /* grey line */
+
+.fallback { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; } /* SVG car when WebGL is missing */
+.fallback svg { width: min(640px, 92vw); } /* fits the screen */
+.fallback p { color: var(--muted); } /* grey text */
+.fb-body { fill: #c72a20; stroke: var(--lane); stroke-width: 2; cursor: pointer; } /* body of the SVG car */
+.fb-zone { fill: #2b3136; stroke: var(--blue); stroke-width: 2; cursor: pointer; } /* engine and battery zones */
+.fb-wheel { fill: #141414; stroke: #9aa2a8; stroke-width: 8; cursor: pointer; } /* wheels */
+
+/* Sections */
+.section { max-width: 1180px; margin: 0 auto; padding: clamp(64px, 10vw, 120px) clamp(16px, 4vw, 48px); } /* centred section with side padding */
+.section h2 { font-size: clamp(2rem, 6vw, 4rem); line-height: .95; margin-bottom: 14px; } /* section heading */
+.section-sub { color: var(--muted); font-size: 1.08rem; max-width: 560px; margin-bottom: 32px; } /* grey intro line */
+.fix-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; } /* cards fill the row, at least 260px each */
+.fix-card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; } /* one part card */
+.fix-card h3 { font-size: 1.2rem; } /* card title */
+.fix-card p { color: var(--muted); flex: 1; } /* problems text grows */
+.fix-card .btn { align-self: flex-start; } /* button at the left */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; } /* three steps side by side */
+.steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; } /* one step card */
+.step-no { display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; border-radius: 50%; /* round step number */
+  background: var(--red); color: var(--asphalt); font-family: var(--display); margin-bottom: 14px; } /* red circle */
+.steps h3 { margin-bottom: 6px; } /* step title */
+.steps p { color: var(--muted); } /* step text */
+.split { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; } /* text and card side by side */
+.ticks { list-style: none; margin: 0 0 28px; display: grid; gap: 10px; } /* list with ticks */
+.ticks li::before { content: "\2713"; color: var(--green); font-weight: 700; margin-right: 10px; } /* green tick before each item */
+.stat-card { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px; } /* mechanic card */
+.stat-label { color: var(--muted); font-size: .85rem; } /* small grey label */
+.stat-title { font-family: var(--display); font-size: 1.5rem; margin: 4px 0 16px; text-transform: uppercase; } /* card title */
+.stat-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } /* label and value in a row */
+.stat-row span { color: var(--muted); } /* grey label */
+.stat-row strong { text-align: right; } /* value on the right */
+.verified { display: inline-block; margin-top: 14px; color: var(--green); border: 1px solid rgba(76, 195, 138, .45); border-radius: 999px; padding: 4px 12px; font-size: .85rem; font-weight: 600; } /* green Verified badge */
+.cta { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 22px; } /* centred call to action */
+.footer { border-top: 1px solid var(--line); padding: 28px clamp(16px, 4vw, 48px); display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; color: var(--muted); font-size: .9rem; } /* footer bar */
+
+/* Reduced motion / no WebGL: a single still screen */
+.is-static #scroll { height: auto; } /* normal height, no long scroll */
+.is-static .stage { position: relative; height: 100vh; height: 100svh; min-height: 560px; } /* one still screen */
+.is-static .scroll-hint { display: none; } /* no scroll hint */
+
+/* Tablets and phones */
+@media (max-width: 900px) { /* tablets */
+  .steps { grid-template-columns: 1fr; } /* steps in one column */
+  .split { grid-template-columns: 1fr; } /* one column */
+}
+@media (max-width: 720px) { /* phones */
+  .nav-links a:not(.btn-ghost) { display: none; } /* hide text links, keep the account button */
+  .bigword { flex-direction: column; gap: 0; padding-bottom: 34vh; } /* AUTO above LINK */
+  .hero-copy { left: 16px; right: 16px; bottom: 20px; max-width: none; } /* hero text full width */
+  .hero-copy .lead { font-size: 1rem; margin-bottom: 14px; } /* smaller intro */
+  .actions .btn, .actions .btn-ghost { flex: 1 1 100%; } /* full-width buttons */
+  .scroll-hint { display: none; } /* no scroll hint */
+  .callout { left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; transform: none; padding: 18px; } /* callout at the bottom, full width */
+  .callout h3 { font-size: 1.35rem; } /* smaller title */
+  .callout p { margin-bottom: 12px; font-size: .95rem; } /* smaller text */
+  .callout .btn { width: 100%; } /* full-width button */
+}

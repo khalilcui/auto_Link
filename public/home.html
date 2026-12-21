@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"> <!-- page language is English -->
+<head>
+  <!-- Auto Link home page: the 3D car scroll story (home.js + car3d.js) and the landing sections. -->
+  <!-- Before sending this page the server fills in the security nonce and whether car.glb exists. -->
+  <meta charset="UTF-8" /> <!-- letters like Rs. and ★ show correctly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- fit the phone screen -->
+  <title>Auto Link - Get your car fixed by a nearby mechanic</title> <!-- browser tab title -->
+  <meta name="description" content="Post your car problem, get offers from nearby mechanics, bargain, and pay cash when the job is done." /> <!-- text for search engines -->
+  <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
+  <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours and buttons -->
+  <link rel="stylesheet" href="/css/home.css" /> <!-- home page styles -->
+  <script type="importmap" nonce="__NONCE__">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script>
+</head>
+<body class="home" data-has-glb="__HAS_GLB__"> <!-- the server writes true if car.glb exists -->
+  <header class="nav"> <!-- top bar -->
+    <a class="brand" href="/">AUTO <span>LINK</span></a> <!-- logo, links home -->
+    <nav class="nav-links"> <!-- links on the right -->
+      <a href="#how">How it works</a> <!-- jump to How it works -->
+      <a href="#mechanics">For mechanics</a> <!-- jump to For mechanics -->
+      <a class="btn-ghost" id="nav-account" href="/login">Log in</a> <!-- becomes "My dashboard" after login -->
+    </nav> <!-- end of links -->
+  </header> <!-- end of top bar -->
+
+  <!-- 3D scroll story -->
+  <section id="scroll" aria-label="Look inside the car"> <!-- the tall area that drives the scroll story -->
+    <div class="stage"> <!-- sticky screen that stays in view -->
+      <h1 class="bigword" id="bigword" aria-label="Auto Link"><span>AUTO</span> <span>LINK</span></h1> <!-- huge words behind the car -->
+      <canvas id="car-canvas" aria-hidden="true"></canvas> <!-- Three.js draws the car here -->
+      <svg class="leader" id="leader" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0" /><circle r="5" cx="0" cy="0" /></svg> <!-- thin line from a callout to its part -->
+      <div class="callouts" id="callouts"></div> <!-- part callouts are added here by home.js -->
+
+      <div class="fallback hidden" id="fallback"> <!-- SVG car, shown only without WebGL -->
+        <svg viewBox="0 0 460 170" role="img" aria-label="Car, choose a part to fix"> <!-- simple car drawing -->
+          <a href="/client?part=paint" aria-label="Fix paint and body"><path class="fb-body" d="M20 120 Q18 95 40 90 L120 80 Q160 40 210 34 L300 34 Q340 40 370 78 L425 88 Q445 95 442 120 Z" /></a> <!-- the body opens Paint and body -->
+          <a href="/client?part=engine" aria-label="Fix engine"><rect class="fb-zone" x="372" y="84" width="60" height="30" rx="6" /></a> <!-- the engine zone -->
+          <a href="/client?part=tyres" aria-label="Fix tyres"><circle class="fb-wheel" cx="110" cy="122" r="28" /><circle class="fb-wheel" cx="350" cy="122" r="28" /></a> <!-- both wheels open Tyres -->
+        </svg> <!-- end of drawing -->
+        <p>3D is not available on this device. Tap the engine, the tyres or the body.</p> <!-- explains the fallback -->
+      </div> <!-- end of fallback -->
+
+      <div class="hero-copy" id="hero-copy"> <!-- intro text over the car -->
+        <p class="lead">Car trouble? Post the problem, get offers from nearby mechanics, and pay cash when it is fixed.</p> <!-- one-line pitch -->
+        <div class="actions"> <!-- two buttons -->
+          <a class="btn" href="/client">Get your car fixed</a> <!-- main button -->
+          <a class="btn-ghost" href="/login?mode=register&amp;role=mechanic">Join as a mechanic</a> <!-- for mechanics -->
+        </div> <!-- end of buttons -->
+      </div> <!-- end of intro -->
+      <p class="scroll-hint" id="scroll-hint">Scroll to look inside</p> <!-- scroll hint -->
+
+      <div class="final" id="final"> <!-- last screen of the story -->
+        <h2 class="display">Get your car fixed</h2> <!-- big heading -->
+        <p>Tell us what is wrong. Mechanics near you send their price.</p> <!-- short line -->
+        <a class="btn" href="/client">Post a request</a> <!-- button to the request form -->
+      </div> <!-- end of last screen -->
+    </div> <!-- end of stage -->
+  </section> <!-- end of scroll story -->
+
+  <section class="section" id="fixes"> <!-- grid of parts -->
+    <h2 class="display">What we fix</h2> <!-- heading -->
+    <p class="section-sub">Pick a part to start a request.</p> <!-- short line -->
+    <div class="fix-grid" id="fix-grid"></div> <!-- cards added by home.js -->
+  </section> <!-- end of section -->
+
+  <section class="section" id="how"> <!-- three steps -->
+    <h2 class="display">How it works</h2> <!-- heading -->
+    <ol class="steps"> <!-- numbered list -->
+      <li><span class="step-no">1</span><h3>Post your problem</h3><p>Choose the part, describe the problem and add the price you want to pay in Rs.</p></li> <!-- step 1 -->
+      <li><span class="step-no">2</span><h3>Bargain with mechanics</h3><p>Verified mechanics near you send offers. Counter, chat, and accept the one you like.</p></li> <!-- step 2 -->
+      <li><span class="step-no">3</span><h3>Get it fixed, pay cash</h3><p>See when your mechanic will arrive, give the arrival code, and pay cash after the work.</p></li> <!-- step 3 -->
+    </ol> <!-- end of list -->
+  </section> <!-- end of section -->
+
+  <section class="section split" id="mechanics"> <!-- text and an example card -->
+    <div> <!-- left column -->
+      <h2 class="display">For mechanics</h2> <!-- heading -->
+      <p class="section-sub">Find paying jobs near your workshop. Go online when you are free, send your price, and build your rating with every job.</p> <!-- short pitch -->
+      <ul class="ticks"> <!-- list with ticks -->
+        <li>Only jobs that match your skills</li> <!-- tick 1 -->
+        <li>You set your own price</li> <!-- tick 2 -->
+        <li>Verified badge after an admin checks your details</li> <!-- tick 3 -->
+      </ul> <!-- end of list -->
+      <a class="btn" href="/login?mode=register&amp;role=mechanic">Join as a mechanic</a> <!-- register as a mechanic -->
+    </div> <!-- end of left column -->
+    <div class="stat-card"> <!-- example job card -->
+      <p class="stat-label">Example job</p> <!-- small label -->
+      <p class="stat-title">Engine overheating</p> <!-- title -->
+      <p class="stat-row"><span>Client offer</span><strong>Rs. 1,500</strong></p> <!-- client price -->
+      <p class="stat-row"><span>Your offer</span><strong>Rs. 2,200</strong></p> <!-- mechanic price -->
+      <p class="stat-row"><span>Distance</span><strong>about 3.2 km, about 8 min</strong></p> <!-- distance and time -->
+      <p class="verified">Verified mechanic</p> <!-- green badge -->
+    </div> <!-- end of card -->
+  </section> <!-- end of section -->
+
+  <section class="section cta"> <!-- call to action -->
+    <h2 class="display">Your car, fixed today.</h2> <!-- heading -->
+    <a class="btn" href="/client">Get your car fixed</a> <!-- button -->
+  </section> <!-- end of section -->
+
+  <footer class="footer"> <!-- footer -->
+    <a class="brand" href="/">AUTO <span>LINK</span></a> <!-- logo -->
+    <p>A university Web Technology project. Prices are in Rs. Cash payment only.</p> <!-- project note -->
+  </footer> <!-- end of footer -->
+
+  <script src="/vendor/gsap/gsap.min.js"></script> <!-- GSAP animation library -->
+  <script src="/vendor/gsap/ScrollTrigger.min.js"></script> <!-- GSAP scroll plugin -->
+  <script type="module" src="/js/home.js"></script> <!-- our home page script (a module, so it can import three) -->
+</body>
+</html>

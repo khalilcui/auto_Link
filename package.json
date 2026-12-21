@@ -1,0 +1,29 @@
+{
+  "name": "autolink",
+  "version": "1.0.0",
+  "description": "Auto Link - connect car owners with mechanics",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "db:setup": "node scripts/db-setup.js",
+    "db:seed": "node scripts/db-seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "connect-pg-simple": "^10.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "express-session": "^1.18.1",
+    "gsap": "^3.15.1",
+    "helmet": "^9.0.0",
+    "leaflet": "^1.9.4",
+    "pg": "^8.13.1",
+    "socket.io": "^4.8.4",
+    "three": "^0.188.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

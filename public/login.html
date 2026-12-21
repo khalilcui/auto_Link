@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"> <!-- page language is English -->
+<head>
+  <!-- Login and register page. auth.js switches the tabs, checks the fields and talks to /api/auth. -->
+  <!-- After login the user goes to their own dashboard (/client, /mechanic or /admin). -->
+  <meta charset="UTF-8" /> <!-- letters show correctly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- fit the phone screen -->
+  <title>Auto Link - Log in</title> <!-- tab title -->
+  <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
+  <link rel="stylesheet" href="/css/style.css" /> <!-- shared styles -->
+</head>
+<body>
+  <div class="auth"> <!-- two columns on desktop, one on phones -->
+    <section class="auth-hero"> <!-- left side -->
+      <a class="brand" href="/">AUTO <span>LINK</span></a> <!-- logo, links home -->
+      <div> <!-- title block -->
+        <h1>AUTO<br /><span>LINK</span></h1> <!-- big title -->
+        <p>Post your car problem, get offers from nearby mechanics, and pay cash when the job is done.</p> <!-- short pitch -->
+      </div> <!-- end of title block -->
+    </section> <!-- end of left side -->
+    <section class="panel"> <!-- right side -->
+      <div class="card"> <!-- the form card -->
+        <div class="tabs"> <!-- tab switch -->
+          <button type="button" id="tab-login" class="active">Log in</button> <!-- show the login form -->
+          <button type="button" id="tab-register">Register</button> <!-- show the register form -->
+        </div> <!-- end of tabs -->
+        <p class="note hidden" id="next-note"></p> <!-- "Please log in to continue" note, filled by auth.js -->
+
+        <form id="login-form" novalidate> <!-- login form; novalidate = our own error messages -->
+          <label class="field">Email <input type="email" name="email" autocomplete="email" /><span class="field-error"></span></label> <!-- email field with its error line -->
+          <label class="field">Password <input type="password" name="password" autocomplete="current-password" /><span class="field-error"></span></label> <!-- password field with its error line -->
+          <button class="btn" type="submit">Log in</button> <!-- send -->
+          <p class="msg" id="login-msg" role="alert"></p> <!-- server errors appear here -->
+        </form> <!-- end of login form -->
+
+        <form id="register-form" class="hidden" novalidate> <!-- register form, hidden at first -->
+          <label class="field">Full name <input type="text" name="name" autocomplete="name" /><span class="field-error"></span></label> <!-- name -->
+          <label class="field">Email <input type="email" name="email" autocomplete="email" /><span class="field-error"></span></label> <!-- email -->
+          <label class="field">Phone (optional) <input type="tel" name="phone" autocomplete="tel" /><span class="field-error"></span></label> <!-- phone -->
+          <label class="field">Password (at least 8 characters) <input type="password" name="password" autocomplete="new-password" /><span class="field-error"></span></label> <!-- password -->
+          <div class="roles"> <!-- role choice -->
+            <label><input type="radio" name="role" value="client" checked /> I own a car</label> <!-- car owner (default) -->
+            <label><input type="radio" name="role" value="mechanic" /> I am a mechanic</label> <!-- mechanic -->
+          </div> <!-- end of role choice -->
+          <button class="btn" type="submit">Create account</button> <!-- send -->
+          <p class="msg" id="register-msg" role="alert"></p> <!-- server errors appear here -->
+        </form> <!-- end of register form -->
+      </div> <!-- end of card -->
+    </section> <!-- end of right side -->
+  </div> <!-- end of layout -->
+  <script src="/js/auth.js"></script> <!-- form logic: tabs, checks, login and register -->
+</body>
+</html>

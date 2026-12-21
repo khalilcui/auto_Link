@@ -1,0 +1,22 @@
+# Installed packages (recreated with npm install)
+node_modules/
+
+# Secrets: real settings and passwords stay on this computer only
+.env
+.env.*
+!.env.example
+
+# Logs and temporary files
+*.log
+logs/
+npm-debug.log*
+tmp/
+temp/
+*.tmp
+coverage/
+
+# Editor and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"> <!-- page language is English -->
+<head> <!-- page settings -->
+  <!-- Admin dashboard: counts, verify or reject mechanics (CNIC visible only here), and all jobs. -->
+  <!-- Text from users is always added by our script with textContent. Live updates come through Socket.IO. -->
+  <meta charset="UTF-8" /> <!-- letters like Rs. and ★ show correctly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- fit the phone screen -->
+  <title>Auto Link - Admin</title> <!-- browser tab title -->
+  <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
+  <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours, buttons and fields -->
+  <link rel="stylesheet" href="/css/app.css" /> <!-- dashboard layout -->
+</head> <!-- end of head -->
+<body class="app"> <!-- dark app layout -->
+  <aside class="sidebar"> <!-- icon sidebar (bottom menu on phones) -->
+    <a class="logo" href="/" aria-label="Auto Link home">A<span>L</span></a> <!-- small logo, links home -->
+    <nav class="nav" aria-label="Main menu"> <!-- menu buttons -->
+      <a class="nav-item" href="#mechanics" data-view="mechanics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/></svg>Verify</a> <!-- menu: show the mechanics view -->
+      <a class="nav-item" href="#jobs" data-view="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Jobs</a> <!-- menu: show the jobs view -->
+      <button class="nav-item" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4"/></svg>Log out</button> <!-- log out button (ui.js) -->
+    </nav> <!-- end of menu -->
+  </aside> <!-- end of sidebar -->
+
+  <main class="app-main"> <!-- main area -->
+    <header class="app-head"> <!-- greeting area -->
+      <div> <!-- title text block -->
+        <p class="hello" id="hello">Hello</p> <!-- filled by ui.js, e.g. "Good morning, Ali" -->
+        <h1 class="head-title">Admin</h1> <!-- big title -->
+        <p class="head-sub" id="head-sub">Check new mechanics and keep an eye on jobs.</p> <!-- line under the title -->
+      </div> <!-- end of box -->
+      <div class="head-actions"><a class="btn" href="#mechanics" id="main-btn">Review mechanics</a></div> <!-- the one main button -->
+    </header> <!-- end of greeting -->
+
+    <div class="bento" style="margin-bottom:16px"> <!-- grid of tiles -->
+      <div class="tile span-2 glow"><p class="tile-label">Waiting for verification</p><p class="big-number" id="c-pending">-</p></div> <!-- mechanics waiting for a check -->
+      <div class="tile"><p class="tile-label">Verified mechanics</p><p class="big-number" id="c-verified">-</p></div> <!-- verified mechanics -->
+      <div class="tile"><p class="tile-label">Clients</p><p class="big-number" id="c-clients">-</p></div> <!-- client accounts -->
+      <div class="tile"><p class="tile-label">Open requests</p><p class="big-number" id="c-open">-</p></div> <!-- open requests -->
+      <div class="tile"><p class="tile-label">Finished jobs</p><p class="big-number" id="c-done">-</p></div> <!-- finished jobs -->
+    </div> <!-- end of box -->
+
+    <section class="view" id="view-mechanics"> <!-- mechanics view (shown by the menu) -->
+      <div class="bento"><div class="tile span-6"><div class="tile-head"><p class="tile-title">Mechanics</p><span class="tile-label">Pending first</span></div><div class="list" id="mech-list"></div></div></div> <!-- grid of tiles -->
+    </section> <!-- end of view -->
+
+    <section class="view" id="view-jobs" hidden> <!-- jobs view (shown by the menu) -->
+      <div class="bento"><div class="tile span-6"><div class="tile-head"><p class="tile-title">All jobs</p><span class="tile-label">Latest 100</span></div><div class="table-wrap" id="job-list"></div></div></div> <!-- grid of tiles -->
+    </section> <!-- end of view -->
+  </main> <!-- end of main area -->
+
+  <script src="/socket.io/socket.io.js"></script> <!-- Socket.IO client, served by the server -->
+  <script src="/js/ui.js"></script> <!-- shared helpers: api, el, toast, states -->
+  <script src="/js/admin.js"></script> <!-- admin dashboard logic -->
+</body> <!-- end of page body -->
+</html> <!-- end of document -->

@@ -1,0 +1,67 @@
+/* Auto Link shared styles: colours, fonts, buttons, form fields and the login page. */
+/* Dashboards add app.css on top; the home page adds home.css. */
+:root { /* colour and font variables used everywhere */
+  --asphalt: #15181b; /* page background */
+  --panel: #1f2428; /* cards and tiles */
+  --panel-2: #272d32; /* slightly lighter panel */
+  --lane: #f3f1ea; /* main text colour */
+  --muted: #a9adb0; /* grey text */
+  --red: #ff4033; /* main buttons, errors */
+  --red-dark: #e0352a; /* button hover */
+  --blue: #cfe6ff; /* links and focus outlines */
+  --green: #4cc38a; /* success */
+  --line: #343b41; /* borders */
+  --display: "Arial Black", "Segoe UI Black", "Helvetica Neue", Arial, sans-serif; /* wide, heavy headline font */
+  --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; /* clean body font */
+}
+* { box-sizing: border-box; margin: 0; padding: 0; } /* simple sizing, no default spacing */
+html { -webkit-text-size-adjust: 100%; } /* stop phones from enlarging text */
+body { font-family: var(--sans); background: var(--asphalt); color: var(--lane); min-height: 100vh; line-height: 1.5; } /* dark page with light text */
+a { color: var(--blue); } /* links in headlight blue */
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; } /* clear outline for keyboard users */
+.hidden { display: none !important; } /* hide anything with class hidden */
+
+.display { font-family: var(--display); font-weight: 900; letter-spacing: -0.02em; text-transform: uppercase; } /* big uppercase headline style */
+.brand { font-family: var(--display); font-weight: 900; font-size: 1.15rem; letter-spacing: 0.02em; color: var(--lane); text-decoration: none; } /* the AUTO LINK logo text */
+.brand span { color: var(--red); } /* the red part of the logo */
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; /* main red button, at least 48px tall for easy tapping */
+  background: var(--red); color: var(--asphalt); border: 0; border-radius: 10px; font: 700 1rem var(--sans); cursor: pointer; text-decoration: none; } /* red with dark text */
+.btn:hover { background: var(--red-dark); } /* darker on hover */
+.btn:disabled { opacity: .6; cursor: wait; } /* faded while busy */
+.btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; background: transparent; /* outlined button */
+  color: var(--lane); border: 1px solid var(--line); border-radius: 10px; font: 600 .95rem var(--sans); cursor: pointer; text-decoration: none; } /* thin border */
+.btn-ghost:hover { border-color: var(--lane); } /* brighter border on hover */
+
+/* ---------- Login / register ---------- */
+.auth { display: grid; grid-template-columns: 1.1fr 1fr; min-height: 100vh; } /* two columns: picture side and form side */
+.auth-hero { background: var(--panel); padding: 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; border-right: 1px solid var(--line); } /* left side with the big title */
+.auth-hero h1 { font-family: var(--display); font-size: clamp(3.2rem, 8vw, 7rem); line-height: .9; letter-spacing: -0.03em; } /* huge title */
+.auth-hero h1 span { color: var(--red); } /* red word */
+.auth-hero p { color: var(--muted); font-size: 1.1rem; max-width: 420px; margin-top: 18px; } /* grey text under the title */
+.panel { display: flex; align-items: center; justify-content: center; padding: 32px 20px; } /* right side that centres the form */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 28px; width: 100%; max-width: 430px; } /* the white-on-dark card */
+.tabs { display: flex; background: var(--asphalt); border-radius: 12px; padding: 4px; margin-bottom: 22px; } /* Log in / Create account switch */
+.tabs button { flex: 1; min-height: 44px; border: 0; background: transparent; border-radius: 9px; font: 600 .95rem var(--sans); color: var(--muted); cursor: pointer; } /* each tab */
+.tabs button.active { background: var(--panel-2); color: var(--lane); } /* the chosen tab */
+.note { background: var(--asphalt); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 10px; padding: 10px 12px; font-size: .9rem; color: var(--lane); margin-bottom: 16px; } /* info box */
+form { display: flex; flex-direction: column; gap: 14px; } /* form fields in a column */
+.field { display: flex; flex-direction: column; gap: 6px; font-size: .88rem; font-weight: 600; } /* label + input + error */
+input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; background: var(--asphalt); color: var(--lane); border: 1px solid var(--line); border-radius: 10px; font: 400 1rem var(--sans); } /* inputs, dropdowns and text boxes */
+textarea { min-height: 90px; resize: vertical; } /* taller text box */
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); border-color: transparent; } /* blue outline on focus */
+.field.invalid input { border-color: var(--red); } /* red border on a wrong field */
+.field-error { color: var(--red); font-size: .82rem; font-weight: 500; min-height: 0; } /* error text beside the field */
+.roles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } /* client / mechanic choice */
+.roles label { display: flex; align-items: center; gap: 10px; min-height: 48px; border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; cursor: pointer; font-weight: 600; } /* each choice as a big box */
+.roles input { width: auto; min-height: 0; accent-color: var(--red); } /* the radio dot */
+.roles label:has(input:checked) { border-color: var(--red); background: rgba(255, 64, 51, .08); } /* chosen box turns red */
+.msg { font-size: .92rem; min-height: 1.2em; } /* message under the form */
+.msg.error { color: var(--red); } /* error message in red */
+
+@media (max-width: 820px) { /* tablets and phones */
+  .auth { grid-template-columns: 1fr; } /* one column */
+  .auth-hero { padding: 28px 20px; border-right: 0; border-bottom: 1px solid var(--line); gap: 16px; } /* smaller title area */
+  .auth-hero h1 { font-size: clamp(2.8rem, 16vw, 4.5rem); } /* smaller title */
+}

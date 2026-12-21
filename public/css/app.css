@@ -1,0 +1,205 @@
+/* Auto Link - dashboard design (client, mechanic, admin).
+   Slim icon sidebar on desktop, bottom menu on phones, and a grid of mixed-size tiles.
+   Uses the colour variables from style.css. */
+
+.app { background: var(--asphalt); min-height: 100vh; } /* dark page background */
+.app * { min-width: 0; } /* long words may shrink inside grid and flex boxes instead of overflowing */
+
+/* ---------- Sidebar (desktop) ---------- */
+.sidebar { position: fixed; inset: 0 auto 0 0; width: 88px; z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 8px; /* fixed icon bar on the left */
+  padding: 18px 0; background: var(--panel); border-right: 1px solid var(--line); } /* fixed column on the left */
+.logo { font-family: var(--display); font-size: 1.05rem; color: var(--lane); text-decoration: none; margin-bottom: 18px; letter-spacing: -0.02em; } /* "AL" mark */
+.logo span { color: var(--red); } /* red second letter */
+.nav { display: flex; flex-direction: column; gap: 6px; flex: 1; } /* list of menu buttons */
+.nav-item { width: 68px; min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; /* one menu button: icon above text */
+  border: 0; border-radius: 14px; background: transparent; color: var(--muted); font: 600 .72rem var(--sans); text-decoration: none; cursor: pointer;
+  transition: background .2s, color .2s, transform .15s; } /* icon above a small label */
+.nav-item svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } /* line icons */
+.nav-item:hover { color: var(--lane); background: var(--panel-2); } /* hover feedback */
+.nav-item.active { color: var(--lane); background: rgba(255, 64, 51, .14); } /* current page */
+.nav-item.active svg { stroke: var(--red); } /* red icon on the current page */
+.nav-item:active { transform: scale(.94); } /* press feedback */
+
+/* ---------- Main area ---------- */
+.app-main { margin-left: 88px; padding: 28px clamp(16px, 3vw, 40px) 48px; max-width: 1360px; } /* space for the sidebar */
+.app-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; } /* greeting row */
+.hello { color: var(--muted); font-weight: 600; } /* "Good evening, Ali" */
+.head-title { font-family: var(--display); font-size: clamp(1.7rem, 4vw, 2.8rem); line-height: 1; letter-spacing: -0.02em; margin: 6px 0; overflow-wrap: anywhere; } /* car or mechanic name */
+.head-sub { color: var(--muted); } /* small line under the title */
+.head-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; } /* main button area */
+.view[hidden] { display: none !important; } /* hidden views take no space */
+
+/* ---------- Tiles (bento grid) ---------- */
+.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; } /* six columns */
+.tile { grid-column: span 2; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px; position: relative; /* a tile: dark rounded card */
+  animation: tile-in .45s ease both; } /* default tile = 2 columns */
+.span-3 { grid-column: span 3; } /* half width */
+.span-4 { grid-column: span 4; } /* two thirds */
+.span-6 { grid-column: 1 / -1; } /* full width */
+.row-2 { grid-row: span 2; } /* double height */
+.tile-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; } /* tile title row */
+.tile-title { font-size: 1.05rem; font-weight: 700; } /* tile heading */
+.tile-label { color: var(--muted); font-size: .85rem; font-weight: 600; } /* small grey label */
+.big-number { font-family: var(--display); font-size: clamp(1.9rem, 3.4vw, 2.8rem); line-height: 1; margin-top: 10px; overflow-wrap: anywhere; } /* stats */
+.tile.glow { border-color: rgba(255, 64, 51, .5); box-shadow: 0 0 0 1px rgba(255, 64, 51, .25), 0 18px 50px -20px rgba(255, 64, 51, .45); } /* highlighted tile */
+.tile.notice { border-color: rgba(207, 230, 255, .35); background: linear-gradient(120deg, #1f2a33, var(--panel)); } /* info tile */
+@keyframes tile-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } } /* tiles slide in */
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.03); } 100% { transform: scale(1); } } /* short bounce */
+.pop { animation: pop .45s ease; } /* used when something new arrives */
+
+/* ---------- Buttons and inputs ---------- */
+.btn, .btn-ghost, .chip { transition: transform .12s, background .2s, border-color .2s, opacity .2s; } /* smooth feedback */
+.btn:active, .btn-ghost:active, .chip:active { transform: scale(.96); } /* pressed */
+.btn-sm { min-height: 40px; padding: 0 14px; font-size: .9rem; } /* smaller button */
+.btn-green { background: var(--green); } /* success action */
+.btn-green:hover { background: #3fb07a; } /* darker green on hover */
+.is-busy { opacity: .7; pointer-events: none; } /* waiting for the server */
+.is-busy::after { content: ""; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; } /* spinner inside the button */
+.is-done { box-shadow: 0 0 0 4px rgba(76, 195, 138, .35); } /* green ring after success */
+.is-shake { animation: shake .35s; } /* shake after an error */
+@keyframes spin { to { transform: rotate(360deg); } } /* loading spinner turns */
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } } /* small shake for errors */
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); /* rounded pill button */
+  background: var(--asphalt); color: var(--lane); font: 600 .88rem var(--sans); cursor: pointer; } /* pill button */
+.chip.on { background: var(--red); border-color: var(--red); color: var(--asphalt); } /* selected pill */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; } /* row of pills */
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; } /* horizontal group */
+.row > input { flex: 1 1 140px; } /* inputs share the row */
+.form-msg { color: var(--red); font-size: .9rem; min-height: 1.3em; } /* error under a form */
+.hint { color: var(--muted); font-size: .85rem; } /* small help text */
+select { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; } /* custom arrow */
+
+/* Online switch */
+.switch { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 18px 6px 6px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--lane); font: 700 1rem var(--sans); cursor: pointer; } /* big pill */
+.switch .knob { width: 56px; height: 40px; border-radius: 999px; background: var(--panel-2); position: relative; transition: background .25s; } /* track */
+.switch .knob::after { content: ""; position: absolute; top: 5px; left: 5px; width: 30px; height: 30px; border-radius: 50%; background: var(--muted); transition: transform .25s, background .25s; } /* dot */
+.switch.on .knob { background: rgba(76, 195, 138, .25); } /* green track when online */
+.switch.on .knob::after { transform: translateX(16px); background: var(--green); } /* dot moves right */
+.switch:disabled { opacity: .55; cursor: not-allowed; }
+
+/* ---------- Car picker (client) ---------- */
+.picker svg { width: 100%; height: auto; display: block; margin: 6px 0 14px; } /* scales with the tile */
+.car-part { fill: #2a3136; stroke: #56616a; stroke-width: 2; cursor: pointer; transition: fill .25s, stroke .25s, filter .25s; } /* each part */
+.car-part:hover, .car-part:focus { stroke: var(--lane); outline: none; } /* hover and keyboard focus */
+.car-part.on { fill: var(--red); stroke: #ffb3ad; filter: drop-shadow(0 0 12px rgba(255, 64, 51, .85)); } /* chosen part lights up red */
+.car-body { fill: #22282d; } /* body is darker so the parts stand out */
+.car-body.on { fill: rgba(255, 64, 51, .55); } /* paint chosen: whole body glows */
+.car-glass { fill: #10161b; stroke: #3a444c; stroke-width: 2; pointer-events: none; } /* windows, not clickable */
+.car-line { stroke: #3a444c; stroke-width: 2; fill: none; pointer-events: none; } /* door lines */
+.car-shadow { fill: rgba(0, 0, 0, .45); } /* ground shadow */
+.picked { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } /* "You picked" line */
+.picked strong { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; color: var(--red); } /* part name */
+
+/* ---------- Lists, offers, jobs ---------- */
+.list { display: flex; flex-direction: column; gap: 12px; } /* vertical list */
+.card { background: var(--asphalt); border: 1px solid var(--line); border-radius: 18px; padding: 16px; } /* item inside a tile (no entry animation, so live refreshes do not flicker) */
+.card.best { border-color: rgba(76, 195, 138, .6); } /* best match offer */
+.card.dim { opacity: .5; } /* rejected or old item */
+.offer { display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; } /* price | info | actions */
+.price { font-family: var(--display); font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1; white-space: nowrap; } /* big price */
+.price-label { color: var(--muted); font-size: .78rem; font-weight: 600; margin-top: 6px; } /* who set the price */
+.offer-name { font-weight: 700; font-size: 1.05rem; } /* mechanic name */
+.meta { color: var(--muted); font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; } /* stars, years, distance */
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; } /* small label */
+.tag-green { background: rgba(76, 195, 138, .15); color: var(--green); border: 1px solid rgba(76, 195, 138, .45); } /* best match / verified */
+.tag-blue { background: rgba(207, 230, 255, .1); color: var(--blue); border: 1px solid rgba(207, 230, 255, .3); } /* info */
+.tag-red { background: rgba(255, 64, 51, .12); color: var(--red); border: 1px solid rgba(255, 64, 51, .4); } /* warning */
+.tag-grey { background: var(--panel-2); color: var(--muted); border: 1px solid var(--line); } /* neutral */
+.reason { color: var(--green); font-size: .85rem; margin-top: 6px; } /* why it is the best match */
+.actions-col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; } /* stacked buttons */
+.counter-box { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; } /* counter-offer input under an offer */
+.counter-box input { flex: 1 1 140px; }
+.code { font-family: var(--display); font-size: clamp(2.4rem, 6vw, 3.4rem); letter-spacing: .25em; color: var(--blue); margin: 8px 0; } /* arrival code */
+.steps-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 14px 0; } /* job progress */
+.steps-bar span { height: 6px; border-radius: 3px; background: var(--panel-2); transition: background .4s; } /* one step */
+.steps-bar span.done { background: var(--green); } /* finished step */
+.steps-text { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; color: var(--muted); font-size: .72rem; } /* step names */
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .95rem; } /* key-value pairs */
+.kv dt { color: var(--muted); } /* key */
+.kv dd { overflow-wrap: anywhere; } /* value may be long (address) */
+.pulse { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(76, 195, 138, .7); animation: pulse 1.6s infinite; } /* live dot */
+@keyframes pulse { 70% { box-shadow: 0 0 0 12px rgba(76, 195, 138, 0); } 100% { box-shadow: 0 0 0 0 rgba(76, 195, 138, 0); } }
+.stars-input { display: flex; gap: 6px; } /* rating buttons */
+.stars-input button { font-size: 2rem; line-height: 1; background: none; border: 0; color: var(--panel-2); cursor: pointer; transition: transform .12s, color .15s; } /* one star */
+.stars-input button.on { color: #ffc53d; } /* chosen stars */
+.stars-input button:active { transform: scale(.85); }
+.request-card { display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; } /* request in a list */
+.request-card p { color: var(--muted); font-size: .92rem; overflow-wrap: anywhere; } /* description */
+
+/* Empty, loading and error states */
+.state { text-align: center; padding: 28px 12px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 6px; } /* centred message */
+.state-title { color: var(--lane); font-weight: 700; } /* first line */
+.state-error .state-title { color: var(--red); } /* error colour */
+.spinner { width: 26px; height: 26px; border: 3px solid var(--line); border-top-color: var(--red); border-radius: 50%; animation: spin .8s linear infinite; } /* loading */
+.state-icon { font-size: 1.8rem; } /* emoji-free symbol line */
+
+/* ---------- Chat drawer ---------- */
+.chat { position: fixed; top: 0; right: 0; bottom: 0; width: min(420px, 100vw); z-index: 50; background: var(--panel); border-left: 1px solid var(--line);
+  display: flex; flex-direction: column; transform: translateX(100%); transition: transform .3s ease; } /* slides in from the right */
+.chat.open { transform: none; } /* visible */
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); } /* title row */
+.chat-list { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; } /* messages */
+.bubble { max-width: 82%; padding: 10px 14px; border-radius: 16px; background: var(--panel-2); overflow-wrap: anywhere; animation: tile-in .25s ease both; } /* other person's message */
+.bubble.mine { align-self: flex-end; background: var(--red); color: var(--asphalt); } /* my message */
+.bubble small { display: block; opacity: .7; font-size: .72rem; margin-top: 4px; } /* time */
+.chat-form { display: flex; gap: 10px; padding: 14px; border-top: 1px solid var(--line); } /* input row */
+.chat-form input { flex: 1; }
+.backdrop { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, .45); opacity: 0; pointer-events: none; transition: opacity .3s; } /* dark layer behind the drawer */
+.backdrop.open { opacity: 1; pointer-events: auto; }
+
+/* ---------- Toasts ---------- */
+.toasts { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 10px; align-items: flex-end; pointer-events: none; } /* corner stack */
+.toast { background: var(--lane); color: var(--asphalt); padding: 12px 16px; border-radius: 14px; font-weight: 600; max-width: min(360px, 90vw);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, .4); animation: toast-in .3s ease both; } /* success message */
+.toast.error { background: var(--red); } /* error message */
+.toast.info { background: var(--blue); } /* live update */
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Tables (admin) */
+.table { width: 100%; border-collapse: collapse; font-size: .92rem; } /* simple table */
+.table th { text-align: left; color: var(--muted); font-weight: 600; padding: 10px; border-bottom: 1px solid var(--line); } /* header cells */
+.table td { padding: 12px 10px; border-bottom: 1px solid var(--line); vertical-align: top; overflow-wrap: anywhere; } /* body cells */
+.table-wrap { overflow-x: auto; } /* scroll inside the tile on small screens, never the page */
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1100px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* two columns on tablets */
+  .tile, .span-3 { grid-column: span 1; } /* small tiles take one column */
+  .span-4, .span-6 { grid-column: 1 / -1; } /* big tiles take the full row */
+  .row-2 { grid-row: auto; } /* no double height */
+}
+@media (max-width: 720px) {
+  .sidebar { inset: auto 0 0 0; width: auto; height: auto; flex-direction: row; justify-content: center; padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    border-right: 0; border-top: 1px solid var(--line); } /* becomes a bottom menu */
+  .logo { display: none; } /* no room for the mark */
+  .nav { flex-direction: row; justify-content: space-around; flex: 1; } /* buttons side by side */
+  .nav-item { flex: 1; width: auto; max-width: 96px; } /* equal width, big tap targets */
+  .app-main { margin-left: 0; padding: 20px 16px 110px; } /* room for the bottom menu */
+  .bento { grid-template-columns: minmax(0, 1fr); gap: 12px; } /* one column */
+  .tile, .span-3, .span-4, .span-6 { grid-column: 1 / -1; } /* every tile full width */
+  .tile { padding: 18px; border-radius: 18px; }
+  .offer { grid-template-columns: 1fr; gap: 10px; } /* offer parts stack */
+  .actions-col { flex-direction: row; flex-wrap: wrap; } /* buttons in a row */
+  .actions-col .btn, .actions-col .btn-ghost { flex: 1 1 120px; }
+  .head-actions, .head-actions .btn { width: 100%; } /* full-width main button */
+  .toasts { left: 16px; right: 16px; bottom: 96px; align-items: stretch; } /* above the bottom menu */
+  .request-card { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app *, .app *::before, .app *::after { animation: none !important; transition: none !important; } /* no movement */
+}
+
+/* ---------- Maps (Leaflet) ---------- */
+.map { height: 320px; border-radius: 14px; overflow: hidden; border: 1px solid rgba(243, 241, 234, .12); background: #2a3035; z-index: 0; } /* map box; z-index keeps it under the chat drawer */
+.map-pick { height: 190px; margin-top: 10px; } /* smaller map in the request form */
+.map-eta { font-size: 1.15rem; font-weight: 700; margin: 4px 0 12px; } /* "about 3.2 km away, about 8 min" */
+.map-legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; } /* colour key under the map */
+.dot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; } /* colour key dot */
+.dot-client, .map-pin-client { background: #FF4033; } /* client = tail-light red */
+.dot-mechanic, .map-pin-mechanic { background: #CFE6FF; } /* mechanic = headlight blue */
+.map-pin { border-radius: 50%; border: 3px solid #15181B; box-shadow: 0 2px 8px rgba(0, 0, 0, .5); display: grid; place-items: center; } /* round pin */
+.map-pin span { font: 700 11px/1 system-ui, sans-serif; color: #15181B; } /* letter inside the pin */
+.leaflet-container { font: inherit; } /* map text uses the page font */
+@media (max-width: 720px) { .map { height: 260px; } } /* a bit shorter on phones */
