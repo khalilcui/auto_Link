@@ -292,7 +292,7 @@
   function offerCard(o, isOpen) { // one offer card
     const counterInput = el('input', { type: 'number', min: '100', step: '50', inputmode: 'numeric', placeholder: 'Your price in Rs.', 'aria-label': 'Counter price' }); // counter price box
     const myTurn = o.last_by === 'mechanic'; // the client may counter only after the mechanic
-    const counterBox = el('div', { class: 'counter-box', hidden: !openCounters.has(o.id) }, // hidden until Counter is pressed
+    const counterBox = isOpen ? el('div', { class: 'counter-box', hidden: !openCounters.has(o.id) }, // hidden until Counter is pressed; no box after accepting
       myTurn ? counterInput : el('p', { class: 'hint', text: 'You sent a counter. Wait for the mechanic to answer or chat with him.' }), // input, or wait message
       myTurn ? el('button', { class: 'btn btn-sm', type: 'button', text: 'Send counter', onclick: (e) => { // Send counter button
         const price = Number(counterInput.value); // typed price
@@ -303,7 +303,7 @@
           toast('Counter-offer sent'); // message
           await loadCurrent(); // reload
         });
-      } }) : null); // end of the button
+      } }) : null) : null; // end of the button and of the box
     const actions = el('div', { class: 'actions-col' }, // buttons on the right
       isOpen ? el('button', { class: 'btn btn-sm', type: 'button', text: `Accept ${UI.rs(o.price)}`, onclick: (e) => press(e.currentTarget, async () => { // Accept button
         if (!confirm(`Accept ${o.mechanic_name} for ${rs(o.price)}? Other offers will be closed.`)) return; // ask first
