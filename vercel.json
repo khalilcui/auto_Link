@@ -1,6 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "regions": [
+    "syd1"
+  ],
   "installCommand": "npm ci",
   "buildCommand": "echo No build step: Express serves the pages",
   "outputDirectory": "vercel-static",
@@ -10,5 +13,10 @@
       "includeFiles": "{public/**,db/**,node_modules/three/build/**,node_modules/three/examples/jsm/**,node_modules/gsap/dist/**,node_modules/leaflet/dist/**}"
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ]
 }
