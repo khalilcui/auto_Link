@@ -5,12 +5,12 @@
     "syd1"
   ],
   "installCommand": "npm ci",
-  "buildCommand": "echo No build step: Express serves the pages",
+  "buildCommand": "node scripts/vercel-build.js",
   "outputDirectory": "vercel-static",
   "functions": {
     "api/index.js": {
       "maxDuration": 30,
-      "includeFiles": "{public/**,db/**,node_modules/three/build/**,node_modules/three/examples/jsm/**,node_modules/gsap/dist/**,node_modules/leaflet/dist/**}"
+      "includeFiles": "{public/*.html,public/client/**,public/mechanic/**,public/admin/**}"
     }
   },
   "rewrites": [

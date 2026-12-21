@@ -24,3 +24,8 @@ Thumbs.db
 # Vercel CLI link folder (holds project ids, created by "npx vercel")
 .vercel/
 .neon
+# Copied there by scripts/vercel-build.js during the Vercel build
+vercel-static/css/
+vercel-static/js/
+vercel-static/assets/
+vercel-static/vendor/
