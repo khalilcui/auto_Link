@@ -5,7 +5,19 @@
 window.UI = (function () { // one global helper object
   const PART_LABELS = { engine: 'Engine', battery: 'Battery', ac: 'AC', tyres: 'Tyres', brakes: 'Brakes', paint: 'Paint and body', lights: 'Lights' }; // display names
   const STATUS_LABELS = { open: 'Waiting for offers', accepted: 'Offer accepted', on_the_way: 'Mechanic on the way', in_progress: 'Work in progress', done: 'Finished', cancelled: 'Cancelled' }; // status names
-  const socket = window.io ? window.io() : null; // live connection (same site, uses the login cookie)
+  const socket = window.io ? window.io() : null; // live connection (same site, uses the login cookie); null on Vercel
+
+  // Fallback for hosts without a live connection (Vercel) or while it is broken:
+  // run fn every few seconds, but only when the socket is missing or disconnected and the tab is visible.
+  function poll(fn, ms = 5000) { // e.g. poll(refreshOffers)
+    let busy = false; // skip a round if the last one is still running
+    setInterval(async () => { // repeat
+      if (busy || document.hidden || (socket && socket.connected)) return; // live connection works: nothing to do
+      busy = true; // start one round
+      try { await fn(); } catch { /* network hiccup: try again next round */ } finally { busy = false; } // never stop polling on errors
+    }, ms); // every ms milliseconds
+  }
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b); // true when two answers have the same data
 
   // Call our JSON API; throws an Error with the server's message when something fails
   async function api(path, { method = 'GET', body } = {}) { // e.g. api("/cars")
@@ -128,5 +140,5 @@ window.UI = (function () { // one global helper object
     return user; // the logged-in user
   }
 
-  return { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, shell, PART_LABELS, STATUS_LABELS }; // public helpers
+  return { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, poll, same, shell, PART_LABELS, STATUS_LABELS }; // public helpers
 })(); // run once

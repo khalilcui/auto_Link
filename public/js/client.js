@@ -2,7 +2,7 @@
 // accept one offer, see the arrival code and rate the job. Live updates come from Socket.IO.
 
 (async function () { // run at once, inside its own scope
-  const { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, shell, PART_LABELS, STATUS_LABELS } = window.UI; // helpers
+  const { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, poll, same, shell, PART_LABELS, STATUS_LABELS } = window.UI; // helpers
   const user = await shell(); // greeting, menu, logout
   if (!user) return; // redirected to login
   window.Chat.setUser(user.id); // chat needs to know which messages are mine
@@ -341,6 +341,18 @@
       if (d.request_id === currentId || !currentId) await loadRequests(); flash('job-tile'); // reload the shown request
     });
   }
+
+  // ---------- No live connection (Vercel): check for changes every 5 seconds ----------
+  poll(async () => { // runs only while the socket is missing or down
+    const fresh = (await api('/requests/mine')).requests; // my requests now
+    if (!same(fresh, requests)) { await loadRequests(); flash('job-tile'); return; } // a status or count changed: reload all
+    if (!currentId) return; // nothing shown
+    const r = (await api('/requests/' + currentId)).request; // the shown request now
+    if (same(r, current)) return; // nothing changed: keep the page as it is (typed text stays)
+    const newOffer = r.offers.length > current.offers.length; // a mechanic sent a new offer
+    current = r; renderJob(); renderOffers(); renderMap(); // redraw with the new data
+    if (newOffer) { toast('New offer received', 'info'); flash('offers-tile'); } // same notice as the live version
+  });
 
   // ---------- Start ----------
   state($('offers'), 'loading', 'Loading offers'); // loading state

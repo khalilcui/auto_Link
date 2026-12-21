@@ -2,7 +2,7 @@
 // the active job (On my way, arrival code, Work finished) and history. Live updates come from Socket.IO.
 
 (async function () { // run at once, inside its own scope
-  const { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, shell, PART_LABELS, STATUS_LABELS } = window.UI; // helpers
+  const { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, poll, same, shell, PART_LABELS, STATUS_LABELS } = window.UI; // helpers
   const user = await shell(); // greeting, menu, logout
   if (!user) return; // not logged in
   window.Chat.setUser(user.id); // for chat bubbles
@@ -14,6 +14,8 @@
   let skills = new Set(); // skills chosen in the form
   let loc = null; // workshop location chosen in the form
   const openCounters = new Set(); // offers whose counter box is open
+  let openList = null; // last list of open requests (for the no-socket check)
+  let lastReview = null; // time of the newest review shown (for the no-socket check)
 
   // ---------- Profile, header, stats ----------
   async function loadProfile() { // profile, stats and reviews
@@ -35,6 +37,7 @@
     $('rating-hint').textContent = data.reviews.length ? `Latest: ${'★'.repeat(data.reviews[0].stars)}` : 'No reviews yet'; // latest review stars
     renderNotice(); // top notice
     renderReviews(data.reviews); // History view
+    lastReview = data.reviews[0] ? data.reviews[0].created_at : ''; // remember the newest review (for the no-socket check)
     fillForm(); // Profile form
   }
 
@@ -120,6 +123,7 @@
     if (!profile.is_online) return state(box, 'empty', 'You are offline', 'Switch Online at the top to see requests near you.'); // offline
     let list; // filled below
     try { list = (await api('/requests/open')).requests; } catch (err) { return state(box, 'error', 'Could not load requests', err.message); } // load, or show an error
+    openList = list; // remember for the no-socket check
     if (!list.length) return state(box, 'empty', 'No open requests right now', 'New requests that match your skills appear here live.'); // empty state
     box.replaceChildren(...list.map(requestCard)); // one card per request
   }
@@ -340,6 +344,26 @@
     socket.on('review:new', async (d) => { toast(`New ${d.stars}-star review`, 'info'); await loadProfile(); }); // new review
     socket.on('profile:status', async (d) => { toast(d.status === 'verified' ? 'You are verified! Go online to get requests.' : 'Your profile was rejected.', 'info'); await loadProfile(); await loadOpen(); }); // admin changed my status
   }
+
+  // ---------- No live connection (Vercel): check for changes every 5 seconds ----------
+  poll(async () => { // runs only while the socket is missing or down
+    if (!profile) return; // not loaded yet
+    const data = await api('/mechanics/me'); // my profile and reviews now
+    const me = data.profile; // my profile now
+    const newest = data.reviews[0] ? data.reviews[0].created_at : ''; // time of my newest review
+    if (lastReview !== null && newest !== lastReview) { toast(`New ${data.reviews[0].stars}-star review`, 'info'); await loadProfile(); return; } // a client rated me
+    if (me.status !== profile.status) { toast(me.status === 'verified' ? 'You are verified! Go online to get requests.' : 'Your profile status changed.', 'info'); await loadProfile(); await loadOpen(); return; } // admin changed my status
+    const mine = (await api('/offers/mine')).offers; // my offers and jobs now
+    if (!same(mine, offers)) { // something changed
+      const won = mine.some((o) => o.is_my_job && o.request_status === 'accepted' && !offers.some((x) => x.id === o.id && x.is_my_job)); // a client just accepted me
+      if (won) toast('Your offer was accepted! See the active job.', 'info'); // same notice as the live version
+      await Promise.all([loadOffers(), loadProfile()]); flash(won ? 'job-tile' : 'offers-tile'); // redraw
+    }
+    if (profile.status === 'verified' && profile.is_online) { // I can see requests
+      const open = (await api('/requests/open')).requests; // open requests now
+      if (!same(open, openList)) { await loadOpen(); flash('requests-tile'); } // new or changed requests
+    }
+  });
 
   // ---------- Start ----------
   state($('open-list'), 'loading', 'Loading requests'); // loading state

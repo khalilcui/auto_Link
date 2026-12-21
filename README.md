@@ -62,13 +62,16 @@ This is a university Web Technology project.
 
 ```
 AutoLink/
+├── api/
+│   └── index.js             Vercel entry: exports the Express app
 ├── db/
 │   └── schema.sql           all tables, keys, checks and indexes (safe to run again)
 ├── scripts/
 │   ├── db-setup.js          npm run db:setup: database, tables and the admin account
 │   └── db-seed.js           npm run db:seed: demo client and two verified mechanics
 ├── src/                     the server
-│   ├── server.js            Express app: security, sessions, pages, API routes, Socket.IO
+│   ├── app.js               Express app: security, sessions, pages, API routes
+│   ├── server.js            normal server: runs app.js and Socket.IO (npm start)
 │   ├── config.js            settings from environment variables
 │   ├── db.js                PostgreSQL connection pool
 │   ├── socket.js            live updates (one private room per user)
@@ -82,6 +85,7 @@ AutoLink/
 │   ├── css/                 style.css (shared), home.css, app.css (dashboards)
 │   └── js/                  car3d, home, auth, ui, geo, map, chat, client, mechanic, admin
 ├── docs/screenshots/        pictures used in this README
+├── vercel.json              Vercel settings (one function, files it needs, rewrites)
 ├── VIVA.md                  how the code works, with viva questions and answers
 ├── .env.example             list of settings (copy to .env)
 └── package.json
@@ -168,7 +172,39 @@ Location ("Use my location", "On my way") works only on `localhost` or HTTPS, be
 | `SESSION_SECRET` | yes | Long random string that signs the login cookie. |
 | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | for `db:setup` | The admin account to create. |
 
-## Deployment (Render)
+## Deployment (Vercel + Neon)
+
+Vercel runs the Express app as a **serverless function** (`api/index.js`, configured in `vercel.json`): it starts for a request and stops soon after. This has two effects.
+
+- **No live connection.** Socket.IO needs a server that stays running and keeps a connection open to every browser. Vercel can't do that, so on Vercel the pages **check for news every 5 seconds** instead (`UI.poll` in `public/js/ui.js`). Offers, chat, job steps and the live map still update by themselves, just up to about 5 seconds later. On a normal server (`npm start`, Render) the instant Socket.IO updates are used.
+- **No database.** Vercel doesn't host PostgreSQL. Use a free **Neon** database (https://neon.tech).
+
+Steps:
+1. **Create the database on Neon.** Create a project and copy its connection string. It looks like `postgresql://user:password@ep-....neon.tech/neondb?sslmode=require`.
+2. **Import the project into Vercel.** Import the GitHub repository at vercel.com, or run `npx vercel` in the project folder. Keep the defaults: `vercel.json` already sets everything.
+3. **Add the environment variables** in Vercel under **Project Settings → Environment Variables**:
+   - `NODE_ENV` = `production`
+   - `DATABASE_URL` = the Neon connection string
+   - `DB_SSL` = `true`
+   - `SESSION_SECRET` = a new long random string
+   - `ADMIN_EMAIL`, `ADMIN_PASSWORD` = a new admin account
+   - `APP_ORIGIN` = `https://<your-project>.vercel.app`
+4. **Create the tables once**, from your computer, in PowerShell:
+   ```
+   $env:DATABASE_URL="paste the Neon connection string"
+   $env:DB_SSL="true"
+   $env:ADMIN_EMAIL="your admin email"
+   $env:ADMIN_PASSWORD="your new admin password"
+   npm run db:setup
+   ```
+   Don't run `db:seed` on the live site unless you first change the demo password in `scripts/db-seed.js`.
+5. **Deploy** with `npx vercel --prod`, or push to GitHub if the project is connected to the repository.
+
+Other limits on Vercel:
+- The login rate limit is counted separately by each running copy of the function, so it is weaker there.
+- The first request after a quiet period is slower while the function starts.
+
+## Deployment (Render, the alternative with instant live updates)
 
 Live chat and map tracking use Socket.IO, which keeps a WebSocket connection open. **Vercel** runs serverless functions that stop after each request, so it can't keep these connections open. **Render** runs a normal Node.js server that stays on, supports WebSockets, and offers a hosted PostgreSQL database. Railway would also work, but Render's setup is the simplest for this project.
 

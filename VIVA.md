@@ -39,7 +39,9 @@ Every query uses parameters (`$1`, `$2`), never text joined with user input, so 
 ### Server (`src/`)
 | File | What it does |
 |---|---|
-| `server.js` | Starts Express: security headers (helmet and CSP with a nonce), sessions stored in PostgreSQL, static files, all API routes, dashboard protection by role, and Socket.IO on the same HTTP server. |
+| `app.js` | The Express app (shared by `server.js` and Vercel's `api/index.js`): security headers (helmet and CSP with a nonce), sessions stored in PostgreSQL, static files, all API routes, and dashboard protection by role. |
+| `server.js` | The normal server for `npm start`: runs `app.js` on an HTTP server and starts Socket.IO on it. |
+| `../api/index.js` | Vercel entry point: exports the app so Vercel can run it as a serverless function (settings in `vercel.json`). |
 | `config.js` | All settings that change between this computer and the host, read from environment variables: `PORT`, `DATABASE_URL` (or the `DB_*` values), `DB_SSL`, `NODE_ENV` and `APP_ORIGIN` (the allowed website address). |
 | `db.js` | One shared PostgreSQL connection pool, using the settings from `config.js`. |
 | `socket.js` | Socket.IO setup. It shares the login session, refuses sockets without a login, and puts each user in a private room `user:<id>`. `emitTo()` sends events to chosen users. |
@@ -160,8 +162,8 @@ Only the client and the accepted mechanic can see the live position. `GET /reque
 22. **What if the mechanic's location permission is denied?**
     `Geo.watch` reports the error, the page explains it, and the mechanic can drag his pin on the map. The dragged position is sent the same way, so the client still sees him move.
 
-23. **Why can't this app run on Vercel?**
-    Vercel runs serverless functions that start for one request and then stop. Socket.IO needs one server process that stays running and keeps an open WebSocket connection to every browser. So we deploy to Render (a normal, always-running Node.js web service) with a Render PostgreSQL database.
+23. **What changes when the app runs on Vercel?**
+    Vercel runs `api/index.js` (which exports the Express app from `src/app.js`) as a serverless function: it starts for a request and stops soon after. Socket.IO needs one server process that stays running with an open connection to every browser, so on Vercel there is no live connection. The pages notice this (`window.io` is missing) and `UI.poll` asks the API for changes every 5 seconds, redrawing only when the data changed. Everything still works, just up to 5 seconds later. On a normal server (`npm start` or Render) Socket.IO gives instant updates.
 
 24. **How do you keep secrets out of GitHub?**
     Passwords and the session secret are only in `.env`, which is listed in `.gitignore`. The code reads them from environment variables (`src/config.js`). `.env.example` lists the names with empty values. On Render the same names are typed into the Environment settings.

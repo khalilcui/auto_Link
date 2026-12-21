@@ -1,0 +1,9 @@
+# Files the Vercel CLI must never upload
+.env
+.env.*
+!.env.example
+node_modules
+.git
+.vscode
+*.log
+docs
