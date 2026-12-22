@@ -186,7 +186,7 @@
     } })); // end of the box
     return el('div', { class: 'card offer' + (clientTurn ? '' : ' best') }, // the card
       el('div', {}, el('p', { class: 'price', text: rs(o.price) }), el('p', { class: 'price-label', text: clientTurn ? 'Your price' : 'Client\u2019s counter' })), // big price and who set it
-      el('div', {}, el('p', { class: 'offer-name', text: `${o.client_name} · ${PART_LABELS[o.part]}` }), // client and part
+      el('div', {}, el('p', { class: 'offer-name with-av' }, window.UI.avatar({ id: o.client_id, name: o.client_name, avatar_v: o.client_avatar_v }, 32), `${o.client_name} · ${PART_LABELS[o.part]}`), // client picture, name and part
         el('div', { class: 'meta' }, el('span', { text: `${o.make} ${o.model} ${o.year}` }), el('span', { text: `Client first offered ${rs(o.offer_price)}` }), el('span', { text: about(o.km, o.minutes) })), // car, first offer, distance
         el('p', { class: clientTurn ? 'hint' : 'reason', text: clientTurn ? 'Waiting for the client to answer.' : 'Your turn: agree or send a new price.' })), // whose turn it is
       el('div', { class: 'actions-col' }, // buttons
@@ -224,7 +224,7 @@
     tile.replaceChildren(head(STATUS_LABELS[r.status]), // draw the tile
       el('p', { class: 'big-number', text: rs(r.final_price) }), el('p', { class: 'tile-label', text: 'Agreed price, paid in cash' }), // agreed price
       el('dl', { class: 'kv', style: 'margin-top:12px' }, // job facts
-        el('dt', { text: 'Client' }), el('dd', { text: r.client.name }), el('dt', { text: 'Phone' }), el('dd', { text: r.client.phone || 'Not given' }), // client and phone
+        el('dt', { text: 'Client' }), el('dd', { class: 'with-av' }, window.UI.avatar(r.client, 24), r.client.name), el('dt', { text: 'Phone' }), el('dd', { text: r.client.phone || 'Not given' }), // client and phone
         el('dt', { text: 'Address' }), el('dd', { text: r.address }), el('dt', { text: 'Car' }), el('dd', { text: `${r.car.make} ${r.car.model} ${r.car.year}` }), // address and car
         el('dt', { text: 'Problem' }), el('dd', { text: `${PART_LABELS[r.part]}: ${r.description}` })), // the problem
       el('div', { class: 'steps-bar' }, ...[0, 1, 2, 3].map((i) => el('span', { class: i < stepIndex ? 'done' : '' }))), // progress bars

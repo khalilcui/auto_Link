@@ -112,6 +112,7 @@ app.use('/api/mechanics', require('./routes/mechanics')); // mechanic profiles
 app.use('/api/requests', require('./routes/requests')); // repair requests and job steps
 app.use('/api/offers', require('./routes/offers')); // bargaining, chat, accept
 app.use('/api/admin', require('./routes/admin')); // admin tools
+app.use('/api/profile', require('./routes/profile')); // own profile and profile pictures
 
 // Protected dashboards: one per role
 for (const role of ['client', 'mechanic', 'admin']) { // three protected folders

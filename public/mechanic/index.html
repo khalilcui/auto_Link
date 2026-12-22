@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" /> <!-- map styles (Leaflet) -->
   <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours, buttons and fields -->
   <link rel="stylesheet" href="/css/app.css" /> <!-- dashboard layout -->
+  <link rel="stylesheet" href="/css/chat-profile.css" /> <!-- profile pictures and chat -->
 </head> <!-- end of head -->
 <body class="app"> <!-- dark app layout -->
   <aside class="sidebar"> <!-- icon sidebar (bottom menu on phones) -->
@@ -72,6 +73,7 @@
     <!-- PROFILE -->
     <section class="view" id="view-profile" hidden> <!-- profile view (shown by the menu) -->
       <div class="bento"> <!-- grid of tiles -->
+        <div class="tile span-2" id="profile-photo"></div> <!-- profile picture, filled by profile.js -->
         <div class="tile span-4"> <!-- profile tile -->
           <div class="tile-head"><p class="tile-title">Your profile</p><span class="tag" id="status-tag"></span></div> <!-- title and verification tag -->
           <form id="profile-form" novalidate> <!-- novalidate: our own errors -->
@@ -104,6 +106,7 @@
   <script src="/vendor/leaflet/leaflet.js"></script> <!-- Leaflet map library -->
   <script src="/js/map.js"></script> <!-- our small map wrapper -->
   <script src="/js/chat.js"></script> <!-- chat drawer -->
+  <script src="/js/profile.js"></script> <!-- profile picture tile -->
   <script src="/js/mechanic.js"></script> <!-- mechanic dashboard logic -->
 </body> <!-- end of page body -->
 </html> <!-- end of document -->

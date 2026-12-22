@@ -7,6 +7,7 @@ const { requireRole } = require('../middleware/auth'); // role check
 const { wrap, httpError, toInt } = require('../lib/http'); // helpers
 const { emitTo } = require('../socket'); // live updates
 
+const { AVATAR_V } = require('../lib/avatar'); // picture version for links
 const router = express.Router(); // mini app for /api/admin
 router.use(requireRole('admin')); // every route below is admin-only
 
@@ -14,7 +15,7 @@ router.use(requireRole('admin')); // every route below is admin-only
 router.get('/mechanics', wrap(async (req, res) => { // list mechanics
   const { rows } = await pool.query( // one query with JOINs
     `SELECT u.id, u.name, u.email, u.phone, u.created_at, m.skills, m.experience_years, m.base_rate, m.status,
-            m.rating_avg, m.jobs_done, p.cnic, p.area
+            m.rating_avg, m.jobs_done, p.cnic, p.area, ${AVATAR_V('u.id')} AS avatar_v
        FROM users u JOIN mechanics m ON m.user_id = u.id LEFT JOIN mechanic_private p ON p.user_id = u.id
       WHERE u.role = 'mechanic'
       ORDER BY CASE m.status WHEN 'pending' THEN 0 WHEN 'verified' THEN 1 ELSE 2 END, u.created_at DESC`); // pending at the top

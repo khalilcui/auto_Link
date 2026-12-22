@@ -7,6 +7,7 @@ const pool = require('../db'); // PostgreSQL pool
 const { requireRole } = require('../middleware/auth'); // role check
 const { wrap, httpError, toInt } = require('../lib/http'); // helpers
 const { emitTo } = require('../socket'); // live updates
+const { AVATAR_V } = require('../lib/avatar'); // picture version for links
 const { roadKm, etaMinutes, roundKm } = require('../lib/geo'); // distance helpers
 
 const router = express.Router(); // mini app for /api/offers
@@ -30,7 +31,7 @@ router.get('/mine', requireRole('mechanic'), wrap(async (req, res) => { // only 
   const { rows } = await pool.query( // his offers with request info
     `SELECT o.id, o.request_id, o.price, o.last_by, o.status, o.updated_at,
             r.part, r.description, r.offer_price, r.final_price, r.status AS request_status, r.mechanic_id, r.updated_at AS request_updated,
-            c.make, c.model, c.year, u.name AS client_name, p.lat, p.lng
+            c.make, c.model, c.year, u.id AS client_id, u.name AS client_name, ${AVATAR_V('u.id')} AS client_avatar_v, p.lat, p.lng
        FROM offers o JOIN requests r ON r.id = o.request_id JOIN cars c ON c.id = r.car_id
        JOIN users u ON u.id = r.client_id JOIN request_private p ON p.request_id = r.id
       WHERE o.mechanic_id = $1 ORDER BY o.updated_at DESC`, [id]); // only his own offers
@@ -59,9 +60,13 @@ router.post('/:id/counter', wrap(async (req, res) => { // client or mechanic
 router.get('/:id/messages', wrap(async (req, res) => { // client or mechanic
   const o = await offerForUser(toInt(req.params.id), req.session.user); // permission check
   const { rows } = await pool.query( // messages of this offer
-    `SELECT m.id, m.body, m.created_at, m.sender_id, u.name AS sender_name
+    `SELECT m.id, m.body, m.created_at, m.sender_id, u.name AS sender_name, ${AVATAR_V('u.id')} AS sender_avatar_v
        FROM messages m JOIN users u ON u.id = m.sender_id WHERE m.offer_id = $1 ORDER BY m.id`, [o.id]); // oldest first
-  res.json({ messages: rows }); // send them
+  // The other person in this chat (for the chat header): the mechanic for a client, the client for a mechanic
+  const peerId = req.session.user.id === o.client_id ? o.mechanic_id : o.client_id;
+  const peer = (await pool.query(`SELECT id, name, role, ${AVATAR_V('id')} AS avatar_v FROM users WHERE id = $1`, [peerId])).rows[0] || null;
+  const closed = o.status === 'rejected' || ['done', 'cancelled'].includes(o.request_status); // no new messages allowed
+  res.json({ messages: rows, peer, closed }); // send them
 }));
 
 // POST /api/offers/:id/messages - send a chat message (max 500 characters)
@@ -73,7 +78,8 @@ router.post('/:id/messages', wrap(async (req, res) => { // client or mechanic
   if (!body || body.length > 500) throw httpError(400, 'Write a message of 1 to 500 characters'); // empty or too long
   const { rows } = await pool.query( // save the message
     'INSERT INTO messages (offer_id, sender_id, body) VALUES ($1, $2, $3) RETURNING id, body, created_at, sender_id', [o.id, user.id, body]); // save first
-  const message = { ...rows[0], offer_id: o.id, sender_name: user.name }; // what both screens show
+  const v = (await pool.query(`SELECT ${AVATAR_V('$1::int')} AS v`, [user.id])).rows[0].v; // sender's picture version
+  const message = { ...rows[0], offer_id: o.id, sender_name: user.name, sender_avatar_v: v }; // what both screens show
   emitTo([o.client_id, o.mechanic_id], 'message:new', message); // then send it live to both sides
   res.status(201).json({ message }); // 201 = created
 }));

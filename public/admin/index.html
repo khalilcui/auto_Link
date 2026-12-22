@@ -9,6 +9,7 @@
   <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
   <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours, buttons and fields -->
   <link rel="stylesheet" href="/css/app.css" /> <!-- dashboard layout -->
+  <link rel="stylesheet" href="/css/chat-profile.css" /> <!-- profile pictures and chat -->
 </head> <!-- end of head -->
 <body class="app"> <!-- dark app layout -->
   <aside class="sidebar"> <!-- icon sidebar (bottom menu on phones) -->
@@ -16,6 +17,7 @@
     <nav class="nav" aria-label="Main menu"> <!-- menu buttons -->
       <a class="nav-item" href="#mechanics" data-view="mechanics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"/></svg>Verify</a> <!-- menu: show the mechanics view -->
       <a class="nav-item" href="#jobs" data-view="jobs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Jobs</a> <!-- menu: show the jobs view -->
+      <a class="nav-item" href="#profile" data-view="profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z"/></svg>Profile</a> <!-- menu: show the profile view -->
       <button class="nav-item" id="logout" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4"/></svg>Log out</button> <!-- log out button (ui.js) -->
     </nav> <!-- end of menu -->
   </aside> <!-- end of sidebar -->
@@ -45,10 +47,15 @@
     <section class="view" id="view-jobs" hidden> <!-- jobs view (shown by the menu) -->
       <div class="bento"><div class="tile span-6"><div class="tile-head"><p class="tile-title">All jobs</p><span class="tile-label">Latest 100</span></div><div class="table-wrap" id="job-list"></div></div></div> <!-- grid of tiles -->
     </section> <!-- end of view -->
+    <!-- PROFILE: picture, name and role -->
+    <section class="view" id="view-profile" hidden> <!-- profile view (shown by the menu) -->
+      <div class="bento"><div class="tile span-4" id="profile-photo"></div></div> <!-- filled by profile.js -->
+    </section> <!-- end of view -->
   </main> <!-- end of main area -->
 
   <script src="/socket.io/socket.io.js"></script> <!-- Socket.IO client, served by the server -->
   <script src="/js/ui.js"></script> <!-- shared helpers: api, el, toast, states -->
+  <script src="/js/profile.js"></script> <!-- profile picture tile -->
   <script src="/js/admin.js"></script> <!-- admin dashboard logic -->
 </body> <!-- end of page body -->
 </html> <!-- end of document -->

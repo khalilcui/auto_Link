@@ -1,76 +1,188 @@
-// Chat drawer: opens beside the page for one offer, loads the history and shows new messages live.
-// Messages arrive through Socket.IO ("message:new"); they are saved in PostgreSQL before they are sent.
+// Chat drawer (WhatsApp-like, in our dark and red theme) for one offer.
+// My messages on the right; the other person's on the left with their round picture.
+// Header: the other person's picture, name and role. Time on every message, date lines between days,
+// "typing...", and sending / sent / failed (with Retry). Enter sends. Full screen on phones.
+// Messages are saved in PostgreSQL first, then sent live with Socket.IO ("message:new").
+// Only the request's client and the offer's mechanic can open it (checked on the server).
+// All message text is added as plain text (textContent), so nobody can inject HTML.
 
 window.Chat = (function () { // one global chat for the page
-  const { el, api, press, ago, socket, toast, poll } = window.UI; // shared helpers
+  const { el, api, socket, toast, poll, avatar } = window.UI; // shared helpers
+  const ROLE_NAMES = { client: 'Car owner', mechanic: 'Mechanic', admin: 'Admin' };
   let openId = null; // offer whose chat is open
   let me = null; // logged-in user id
-  const backdrop = el('div', { class: 'backdrop' }); // dark layer
-  const title = el('p', { class: 'tile-title' }); // chat title
-  const list = el('div', { class: 'chat-list', 'aria-live': 'polite' }); // messages
-  const input = el('input', { name: 'body', maxlength: '500', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message' }); // text box
-  const send = el('button', { class: 'btn btn-sm', type: 'submit', text: 'Send' }); // send button
-  const form = el('form', { class: 'chat-form' }, input, send); // input row
-  const close = el('button', { class: 'btn-ghost btn-sm', type: 'button', text: 'Close' }); // close button
-  const drawer = el('aside', { class: 'chat', 'aria-label': 'Chat', role: 'dialog' }, el('div', { class: 'chat-head' }, title, close), list, form); // the panel
-  document.body.append(backdrop, drawer); // add once to the page
+  let peer = null; // the other person { id, name, role, avatar_v }
+  const shownIds = new Set(); // message ids already drawn
+  let lastDay = ''; // date of the last drawn message (for date lines)
+  let tempN = 0; // numbers for messages still being sent
 
-  // Draw one message bubble
-  function bubble(m) { // one message
-    return el('div', { class: 'bubble' + (m.sender_id === me ? ' mine' : '') }, m.body, el('small', { text: (m.sender_id === me ? 'You' : m.sender_name) + ' · ' + ago(m.created_at) })); // mine on the right, theirs on the left
+  // ---------- Build the drawer once ----------
+  const backdrop = el('div', { class: 'backdrop' });
+  const back = el('button', { class: 'chat-back', type: 'button', 'aria-label': 'Close chat', text: '‹' }); // back arrow
+  const headAv = el('span', { class: 'chat-head-av' });
+  const headName = el('p', { class: 'chat-name' });
+  const headSub = el('p', { class: 'chat-sub' }); // role, or "typing..."
+  const close = el('button', { class: 'btn-ghost btn-sm chat-close', type: 'button', text: 'Close' });
+  const list = el('div', { class: 'chat-list', 'aria-live': 'polite' });
+  const input = el('input', { name: 'body', maxlength: '500', placeholder: 'Write a message', autocomplete: 'off', 'aria-label': 'Message' });
+  const send = el('button', { class: 'chat-send', type: 'submit', 'aria-label': 'Send' });
+  const NS = 'http://www.w3.org/2000/svg'; // paper-plane icon, built with DOM calls
+  const icon = document.createElementNS(NS, 'svg'); icon.setAttribute('viewBox', '0 0 24 24'); icon.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(NS, 'path'); path.setAttribute('d', 'M3 20l18-8L3 4v6l12 2-12 2z');
+  icon.append(path); send.append(icon);
+  const form = el('form', { class: 'chat-form' }, input, send);
+  const closedNote = el('p', { class: 'chat-closed', hidden: true, text: 'This chat is closed.' });
+  const drawer = el('aside', { class: 'chat', 'aria-label': 'Chat', role: 'dialog' },
+    el('div', { class: 'chat-head' }, back, headAv, el('div', { class: 'chat-who' }, headName, headSub), close), list, closedNote, form);
+  document.body.append(backdrop, drawer);
+
+  // ---------- Small helpers ----------
+  const dayKey = (d) => d.toDateString();
+  function dayLabel(d) { // "Today", "Yesterday" or "12 Dec 2026"
+    const today = new Date(); const y = new Date(); y.setDate(today.getDate() - 1);
+    if (dayKey(d) === dayKey(today)) return 'Today';
+    if (dayKey(d) === dayKey(y)) return 'Yesterday';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  const timeText = (d) => d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const atBottom = () => list.scrollHeight - list.scrollTop - list.clientHeight < 80; // is the user reading the newest messages?
+  const toBottom = () => { list.scrollTop = list.scrollHeight; };
+
+  function setHeader() { // picture, name and role of the other person
+    headAv.replaceChildren(avatar(peer || { name: '?' }, 40));
+    headName.textContent = peer ? peer.name : 'Chat';
+    headSub.textContent = peer ? ROLE_NAMES[peer.role] || '' : '';
+    headSub.classList.remove('is-typing');
   }
 
-  // Open the chat for an offer
-  async function open(offerId, heading, userId) { // called by Chat buttons
-    openId = offerId; me = userId; shown = -1; // remember, and redraw from scratch
-    title.textContent = heading; // e.g. "Chat with Usman Auto Works"
-    drawer.classList.add('open'); backdrop.classList.add('open'); // slide in
-    list.replaceChildren(el('div', { class: 'state' }, el('span', { class: 'spinner' }))); // loading
-    try { // load the history
-      await reload(); // draw the messages
-      input.focus(); // ready to type
-    } catch (err) { // loading failed
-      list.replaceChildren(el('div', { class: 'state state-error' }, el('p', { class: 'state-title', text: err.message }))); // show the error
+  // One message row. status: 'sent' | 'sending' | 'failed' (only for my messages)
+  function row(m, status) {
+    const mine = m.sender_id === me;
+    const d = new Date(m.created_at || Date.now());
+    const meta = el('span', { class: 'meta' }, timeText(d));
+    if (mine) meta.append(el('span', { class: 'tick', 'aria-label': status === 'sent' ? 'Sent' : status === 'sending' ? 'Sending' : 'Not sent' }, status === 'sent' ? '✓' : status === 'sending' ? '◷' : '!'));
+    const bubble = el('div', { class: 'bubble' + (mine ? ' mine' : '') }, el('span', { class: 'body' }, m.body), meta); // body as plain text
+    const r = el('div', { class: 'msg' + (mine ? ' mine' : '') + (status === 'failed' ? ' failed' : '') });
+    if (!mine) r.append(avatar({ id: m.sender_id, name: m.sender_name, avatar_v: m.sender_avatar_v }, 30));
+    r.append(bubble);
+    if (status === 'failed') r.append(el('button', { class: 'retry', type: 'button', text: 'Retry' }));
+    if (m.id) r.dataset.id = m.id;
+    r.dataset.day = dayKey(d);
+    return r;
+  }
+
+  // Add a server message (skips ones already drawn); keeps unsent messages at the end
+  function addMessage(m) {
+    if (shownIds.has(m.id)) return;
+    shownIds.add(m.id);
+    if (list.querySelector('.state')) list.replaceChildren(); // remove "no messages yet"
+    const stick = atBottom() || m.sender_id === me;
+    const d = new Date(m.created_at);
+    const firstPending = list.querySelector('.msg[data-temp]');
+    const put = (node) => list.insertBefore(node, firstPending); // before unsent messages (or at the end)
+    if (dayKey(d) !== lastDay) { put(el('div', { class: 'day-line' }, el('span', { text: dayLabel(d) }))); lastDay = dayKey(d); }
+    put(row(m, 'sent'));
+    if (stick) toBottom();
+  }
+
+  function showEmpty() {
+    list.replaceChildren(el('div', { class: 'state' }, el('p', { class: 'state-title', text: 'No messages yet' }), el('p', { text: 'Say hello and agree on the price.' })));
+  }
+
+  // ---------- Open / load ----------
+  async function open(offerId, heading, userId) { // called by the Chat buttons
+    openId = offerId; if (userId) me = userId;
+    shownIds.clear(); lastDay = ''; peer = null;
+    headName.textContent = heading || 'Chat'; headSub.textContent = ''; headAv.replaceChildren(avatar({ name: '?' }, 40));
+    drawer.classList.add('open'); backdrop.classList.add('open'); document.body.classList.add('chat-open');
+    list.replaceChildren(el('div', { class: 'state' }, el('span', { class: 'spinner' })));
+    try {
+      await reload(true);
+      if (!form.hidden) input.focus();
+    } catch (err) {
+      list.replaceChildren(el('div', { class: 'state state-error', role: 'alert' }, el('p', { class: 'state-title', text: err.message })));
     }
   }
 
-  // Load and draw all messages of the open chat (also used by the no-socket fallback)
-  let shown = -1; // how many messages are drawn
-  async function reload() { // fetch the history
-    const id = openId; // the chat being loaded
-    const { messages } = await api(`/offers/${id}/messages`); // history
-    if (id !== openId || messages.length === shown) return; // chat changed or nothing new
-    shown = messages.length; // remember the count
-    list.replaceChildren(...(messages.length ? messages.map(bubble) : [el('div', { class: 'state' }, el('p', { class: 'state-title', text: 'No messages yet' }), el('p', { text: 'Say hello and agree on the price.' }))])); // bubbles, or a friendly empty state
-    list.scrollTop = list.scrollHeight; // newest at the bottom
+  async function reload(first) { // load the history (also used when there is no live connection)
+    const id = openId;
+    const data = await api(`/offers/${id}/messages`);
+    if (id !== openId) return; // another chat was opened meanwhile
+    if (first || !peer) { peer = data.peer; setHeader(); }
+    form.hidden = Boolean(data.closed); closedNote.hidden = !data.closed;
+    if (first) { list.replaceChildren(); if (!data.messages.length) showEmpty(); }
+    data.messages.forEach(addMessage);
+    if (first) toBottom();
   }
-  poll(() => (openId ? reload() : null), 4000); // no live connection: check the open chat every 4 seconds
+  poll(() => (openId ? reload(false) : null), 4000); // no live connection: check the open chat every 4 seconds
 
-  // Close the drawer
-  function hide() { drawer.classList.remove('open'); backdrop.classList.remove('open'); openId = null; } // slide out
-  close.addEventListener('click', hide); // Close button
-  backdrop.addEventListener('click', hide); // click outside
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(); }); // Esc closes
+  function hide() {
+    drawer.classList.remove('open'); backdrop.classList.remove('open'); document.body.classList.remove('chat-open');
+    openId = null;
+  }
+  close.addEventListener('click', hide);
+  back.addEventListener('click', hide);
+  backdrop.addEventListener('click', hide);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openId) hide(); });
 
-  // Send a message
-  form.addEventListener('submit', (e) => { // message form
-    e.preventDefault(); // stay on the page
-    const body = input.value.trim(); // typed text
-    if (!body) return; // nothing to send
-    press(send, async () => { // send with button feedback
-      await api(`/offers/${openId}/messages`, { method: 'POST', body: { body } }); // save; the socket event draws it
-      input.value = ''; // clear the box
-      if (!socket || !socket.connected) await reload(); // no live event will come: draw it now
+  // ---------- Send with sending / sent / failed ----------
+  function sendBody(body, oldRow) {
+    const offerId = openId;
+    const temp = { body, sender_id: me, created_at: new Date().toISOString() };
+    const r = row(temp, 'sending');
+    r.dataset.temp = String(++tempN);
+    if (oldRow) oldRow.replaceWith(r); else { if (list.querySelector('.state')) list.replaceChildren(); list.append(r); }
+    toBottom();
+    api(`/offers/${offerId}/messages`, { method: 'POST', body: { body } }).then(({ message }) => {
+      if (shownIds.has(message.id)) { r.remove(); return; } // the live event drew it already
+      shownIds.add(message.id);
+      const d = new Date(message.created_at);
+      if (dayKey(d) !== lastDay) { r.before(el('div', { class: 'day-line' }, el('span', { text: dayLabel(d) }))); lastDay = dayKey(d); }
+      const done = row(message, 'sent');
+      r.replaceWith(done);
+    }).catch((err) => { // failed: keep the text with a Retry button
+      const f = row(temp, 'failed');
+      f.dataset.temp = r.dataset.temp;
+      f.querySelector('.retry').addEventListener('click', () => { if (openId === offerId) sendBody(body, f); });
+      f.title = err.message;
+      r.replaceWith(f);
+      toast(err instanceof TypeError ? 'Message not sent. Check your internet, then tap Retry.' : err.message, 'error'); // TypeError = no internet
     });
+  }
+
+  form.addEventListener('submit', (e) => { // Enter or the send button
+    e.preventDefault();
+    const body = input.value.trim();
+    if (!body || !openId) return;
+    input.value = '';
+    sendBody(body);
+    input.focus();
+  });
+
+  // "typing..." to the other side (at most every 1.5 s)
+  let lastSignal = 0;
+  input.addEventListener('input', () => {
+    if (!socket || !socket.connected || !openId || Date.now() - lastSignal < 1500) return;
+    lastSignal = Date.now();
+    socket.emit('chat:typing', { offer_id: openId });
+  });
+  let typingTimer = null;
+  if (socket) socket.on('chat:typing', (t) => {
+    if (t.offer_id !== openId) return;
+    headSub.textContent = 'typing...'; headSub.classList.add('is-typing');
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => { headSub.textContent = peer ? ROLE_NAMES[peer.role] || '' : ''; headSub.classList.remove('is-typing'); }, 3000);
   });
 
   // Live messages for any of my offers
-  if (socket) socket.on('message:new', (m) => { // live message
-    if (m.offer_id === openId) { // chat is open: add the bubble
-      if (list.querySelector('.state')) list.replaceChildren(); // remove "no messages"
-      list.append(bubble(m)); shown += 1; // add it
-      list.scrollTop = list.scrollHeight; // scroll down
-    } else if (m.sender_id !== me) { // chat closed and not my message
+  if (socket) socket.on('message:new', (m) => {
+    if (m.offer_id === openId) {
+      if (m.sender_id === me) { // my own message: the send call above handles it, unless it was sent from another tab
+        const pendingSame = [...list.querySelectorAll('.msg[data-temp]')].some((n) => n.querySelector('.body').textContent === m.body);
+        if (pendingSame) return;
+      } else { headSub.textContent = peer ? ROLE_NAMES[peer.role] || '' : ''; headSub.classList.remove('is-typing'); }
+      addMessage(m);
+    } else if (m.sender_id !== me) {
       toast(`New message from ${m.sender_name}`, 'info'); // chat closed: small notice
     }
   });

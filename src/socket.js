@@ -4,6 +4,7 @@
 
 const { Server } = require('socket.io'); // Socket.IO server class
 const { isAllowedOrigin } = require('./config'); // same Origin rule as the API
+const pool = require('./db'); // PostgreSQL (membership check for typing)
 
 let io = null; // the Socket.IO server, created in init()
 
@@ -26,6 +27,23 @@ function init(httpServer, sessionMiddleware) { // called once from server.js
   });
   io.on('connection', (socket) => { // a socket connected
     socket.join(`user:${socket.data.user.id}`); // private room for this user only
+
+    // "typing..." in a chat: check in the database that this user is one side of the offer, then tell only the other side
+    const lastTyping = new Map(); // offer id -> time of the last signal (at most one every 1.5 s)
+    socket.on('chat:typing', async (data) => {
+      try {
+        const offerId = Number(data && data.offer_id);
+        if (!Number.isInteger(offerId)) return; // bad input: ignore
+        if (Date.now() - (lastTyping.get(offerId) || 0) < 1500) return; // too often: ignore
+        lastTyping.set(offerId, Date.now());
+        const me = socket.data.user;
+        const { rows } = await pool.query( // the two sides of this offer
+          'SELECT o.mechanic_id, r.client_id FROM offers o JOIN requests r ON r.id = o.request_id WHERE o.id = $1', [offerId]);
+        const o = rows[0];
+        if (!o || (me.id !== o.client_id && me.id !== o.mechanic_id)) return; // not your chat: ignore silently
+        emitTo(me.id === o.client_id ? o.mechanic_id : o.client_id, 'chat:typing', { offer_id: offerId, user_id: me.id }); // only the other side
+      } catch { /* database hiccup: typing is not important */ }
+    });
   });
 }
 

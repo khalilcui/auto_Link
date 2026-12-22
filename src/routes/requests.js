@@ -7,6 +7,7 @@ const pool = require('../db'); // PostgreSQL pool
 const { requireRole } = require('../middleware/auth'); // role check
 const { wrap, httpError, toInt, toNumberIn } = require('../lib/http'); // helpers
 const { PARTS, PART_LABELS, ACTIVE_JOB } = require('../lib/constants'); // shared lists
+const { AVATAR_V } = require('../lib/avatar'); // picture version for links
 const { roadKm, etaMinutes, roundKm } = require('../lib/geo'); // distance helpers
 const { emitTo } = require('../socket'); // live updates
 
@@ -138,13 +139,13 @@ router.get('/:id', requireRole('client', 'mechanic'), wrap(async (req, res) => {
     status: r.status, created_at: r.created_at, car: { make: r.make, model: r.model, year: r.year } }; // fields both may see
 
   if (isMechanic) { // the accepted mechanic gets the exact address
-    const client = (await pool.query('SELECT name, phone FROM users WHERE id = $1', [r.client_id])).rows[0]; // contact details
+    const client = (await pool.query(`SELECT id, name, phone, ${AVATAR_V('id')} AS avatar_v FROM users WHERE id = $1`, [r.client_id])).rows[0]; // contact details
     return res.json({ request: { ...base, address: r.address, lat: r.lat, lng: r.lng, client, live: await liveFor(r) } }); // exact address and his live position, but no arrival code
   }
 
   // Owner: offers with mechanic info, distance and best match
   const offers = (await pool.query( // offers of this request
-    `SELECT o.id, o.price, o.last_by, o.status, o.updated_at, u.id AS mechanic_id, u.name AS mechanic_name,
+    `SELECT o.id, o.price, o.last_by, o.status, o.updated_at, u.id AS mechanic_id, u.name AS mechanic_name, ${AVATAR_V('u.id')} AS mechanic_avatar_v,
             m.experience_years, m.rating_avg, m.jobs_done, p.lat, p.lng
        FROM offers o JOIN users u ON u.id = o.mechanic_id JOIN mechanics m ON m.user_id = o.mechanic_id
        JOIN mechanic_private p ON p.user_id = o.mechanic_id
@@ -156,7 +157,7 @@ router.get('/:id', requireRole('client', 'mechanic'), wrap(async (req, res) => {
   let code = null; // arrival code, only while the job is running
   if (ACTIVE_JOB.includes(r.status)) code = (await pool.query('SELECT arrival_code FROM request_codes WHERE request_id = $1', [r.id])).rows[0]?.arrival_code || null; // code only while the job is running
   let mechanic = null; // accepted mechanic's contact
-  if (r.mechanic_id) mechanic = (await pool.query('SELECT u.name, u.phone, m.rating_avg FROM users u JOIN mechanics m ON m.user_id = u.id WHERE u.id = $1', [r.mechanic_id])).rows[0]; // accepted mechanic's name and phone
+  if (r.mechanic_id) mechanic = (await pool.query(`SELECT u.id, u.name, u.phone, m.rating_avg, ${AVATAR_V('u.id')} AS avatar_v FROM users u JOIN mechanics m ON m.user_id = u.id WHERE u.id = $1`, [r.mechanic_id])).rows[0]; // accepted mechanic's name and phone
   const review = (await pool.query('SELECT stars, comment FROM reviews WHERE request_id = $1', [r.id])).rows[0] || null; // review if given
   res.json({ request: { ...base, address: r.address, lat: r.lat, lng: r.lng, offers, arrival_code: code, mechanic, review, live: await liveFor(r) } }); // everything for the owner
 }));

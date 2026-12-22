@@ -36,7 +36,7 @@
       const complete = m.skills.length && m.cnic && m.base_rate > 0; // profile filled in?
       return el('div', { class: 'card request-card' + (m.status === 'rejected' ? ' dim' : '') }, // the card
         el('div', {}, // left side
-          el('p', { class: 'offer-name' }, m.name, ' ', el('span', { class: 'tag ' + tagClass, text: m.status[0].toUpperCase() + m.status.slice(1) })), // name and status tag
+          el('p', { class: 'offer-name with-av' }, window.UI.avatar(m, 32), m.name, ' ', el('span', { class: 'tag ' + tagClass, text: m.status[0].toUpperCase() + m.status.slice(1) })), // name and status tag
           el('div', { class: 'meta' }, el('span', { text: m.email }), el('span', { text: m.phone || 'No phone' }), el('span', { text: `CNIC ${m.cnic || 'not given'}` })), // contact and CNIC (admin only)
           el('div', { class: 'meta' }, el('span', { text: m.skills.length ? m.skills.map((s) => PART_LABELS[s]).join(', ') : 'No skills yet' }), // skills
             el('span', { text: `${m.experience_years} years` }), el('span', { text: m.base_rate ? `from ${rs(m.base_rate)}` : 'No rate' }), // experience and rate

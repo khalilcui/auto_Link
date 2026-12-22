@@ -264,7 +264,7 @@
       const bars = el('div', { class: 'steps-bar' }, ...[0, 1, 2, 3].map((i) => el('span', { class: i < stepIndex ? 'done' : '' }))); // progress bars
       const names = el('div', { class: 'steps-text' }, ...['Accepted', 'On the way', 'Arrived', 'Done'].map((t) => el('span', { text: t }))); // step names
       return tile.replaceChildren(head(STATUS_LABELS[r.status], 'tag-green'), // header and status
-        el('p', { class: 'offer-name', text: r.mechanic ? r.mechanic.name : 'Your mechanic' }), // mechanic name
+        el('p', { class: 'offer-name with-av' }, r.mechanic ? window.UI.avatar(r.mechanic, 32) : null, r.mechanic ? r.mechanic.name : 'Your mechanic'), // mechanic picture and name
         el('dl', { class: 'kv' }, el('dt', { text: 'Price' }), el('dd', { text: rs(r.final_price) + ', cash' }), // price
           el('dt', { text: 'Phone' }), el('dd', { text: (r.mechanic && r.mechanic.phone) || 'Not given' }), el('dt', { text: 'Address' }), el('dd', { text: r.address })), // phone and address
         bars, names, // progress
@@ -342,7 +342,7 @@
     return el('div', { class: 'card offer' + (o.best_match ? ' best' : ''), dataset: { offer: o.id } }, // the card
       el('div', {}, el('p', { class: 'price', text: rs(o.price) }), el('p', { class: 'price-label', text: o.last_by === 'client' ? 'Your counter' : 'Mechanic\u2019s price' })), // big price and who set it
       el('div', {}, // middle part
-        el('p', { class: 'offer-name' }, o.mechanic_name, ' ', o.best_match ? el('span', { class: 'tag tag-green', text: 'Best match' }) : null), // name and Best match tag
+        el('p', { class: 'offer-name with-av' }, window.UI.avatar({ id: o.mechanic_id, name: o.mechanic_name, avatar_v: o.mechanic_avatar_v }, 32), o.mechanic_name, ' ', o.best_match ? el('span', { class: 'tag tag-green', text: 'Best match' }) : null), // name and Best match tag
         el('div', { class: 'meta' }, el('span', { text: stars(o.rating_avg) }), el('span', { text: `${o.experience_years} years experience` }), // stars and experience
           el('span', { text: `${o.jobs_done} jobs` }), el('span', { text: about(o.km, o.minutes) })), // jobs and distance
         o.reason ? el('p', { class: 'reason', text: (o.best_match ? 'Why: ' : '') + o.reason }) : null), // why it is a good match

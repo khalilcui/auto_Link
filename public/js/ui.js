@@ -112,6 +112,36 @@ window.UI = (function () { // one global helper object
     return new Date(ts).toLocaleDateString(); // older: show the date
   }
 
+  // ---------- Profile pictures ----------
+  // A round picture, or a coloured circle with the initials when there is no picture.
+  // person = { id, name, avatar_v }. Every circle carries data-av-user, so a new picture can update them all at once.
+  const AV_COLOURS = ['#ff4033', '#4cc38a', '#5b8def', '#e0a43c', '#b06fe0', '#2fb5c2', '#e0679a']; // initials backgrounds
+  function initials(name) { const w = String(name || '?').trim().split(/\s+/); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase(); }
+  function avatar(person, size = 40) {
+    const p = person || {};
+    const box = el('span', { class: 'av', dataset: { avUser: p.id || '' }, 'aria-hidden': 'true' });
+    box.style.setProperty('--av', size + 'px'); // circle size
+    fillAvatar(box, p);
+    return box;
+  }
+  function fillAvatar(box, p) {
+    if (p.avatar_v) { // a picture exists: load it (the version in the link makes a new picture show at once)
+      const img = el('img', { src: `/api/profile/avatar/${encodeURIComponent(p.id)}?v=${encodeURIComponent(p.avatar_v)}`, alt: '', loading: 'lazy', decoding: 'async' });
+      img.addEventListener('error', () => { box.replaceChildren(document.createTextNode(initials(p.name))); box.classList.add('av-initials'); }); // broken: initials
+      box.classList.remove('av-initials'); box.style.background = '';
+      box.replaceChildren(img);
+    } else { // no picture: initials on a colour picked from the user id
+      box.classList.add('av-initials');
+      box.style.background = AV_COLOURS[(Number(p.id) || 0) % AV_COLOURS.length];
+      box.replaceChildren(document.createTextNode(initials(p.name))); // text node: safe
+    }
+  }
+  const me = { id: null, name: '', role: '', avatar_v: null }; // the logged-in user (filled by shell)
+  function setMyAvatar(v) { // after upload / remove: redraw every circle of mine on this page
+    me.avatar_v = v;
+    document.querySelectorAll(`.av[data-av-user="${me.id}"]`).forEach((box) => fillAvatar(box, me));
+  }
+
   // Greeting by time of day with the first name
   function greeting(name) { // Good morning/afternoon/evening
     const h = new Date().getHours(); // 0-23
@@ -123,7 +153,11 @@ window.UI = (function () { // one global helper object
   async function shell() { // page setup for dashboards
     const { user } = await api('/auth/me'); // who is logged in
     if (!user) { location.href = '/login'; return null; } // not logged in
-    document.getElementById('hello').textContent = greeting(user.name); // "Good evening, Ali"
+    Object.assign(me, user); // remember who I am
+    const hello = document.getElementById('hello');
+    hello.textContent = greeting(user.name); // "Good evening, Ali"
+    try { const p = await api('/profile/me'); me.avatar_v = p.user.avatar_v; me.email = p.user.email; } catch { /* no picture info: initials */ }
+    hello.prepend(avatar(me, 34)); // my picture beside the greeting
     document.getElementById('logout').addEventListener('click', async () => { // Log out button
       await fetch('/api/auth/logout', { method: 'POST' }); // end the session
       location.href = '/'; // back to the home page
@@ -137,8 +171,9 @@ window.UI = (function () { // one global helper object
     };
     window.addEventListener('hashchange', show); // menu clicks change the hash
     show(); // show the first view
+    document.dispatchEvent(new CustomEvent('ui:ready', { detail: me })); // profile.js builds the Profile tile now
     return user; // the logged-in user
   }
 
-  return { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, poll, same, shell, PART_LABELS, STATUS_LABELS }; // public helpers
+  return { api, el, toast, press, state, fieldError, rs, stars, about, ago, socket, poll, same, shell, avatar, setMyAvatar, me, PART_LABELS, STATUS_LABELS }; // public helpers
 })(); // run once
