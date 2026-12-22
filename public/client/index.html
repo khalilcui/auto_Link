@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" /> <!-- map styles (Leaflet) -->
   <link rel="stylesheet" href="/css/style.css" /> <!-- shared colours, buttons and fields -->
   <link rel="stylesheet" href="/css/app.css" /> <!-- dashboard layout -->
-  <link rel="stylesheet" href="/css/repair-scene.css" /> <!-- cartoon repair scene behind the dashboard -->
 </head> <!-- end of head -->
 <body class="app"> <!-- dark app layout -->
   <!-- Sidebar on desktop, bottom menu on phones -->
@@ -38,58 +37,83 @@
     <!-- HOME: car picker, request form, current job and offers -->
     <section class="view" id="view-home"> <!-- home view (shown by the menu) -->
       <div class="bento"> <!-- grid of tiles -->
-        <div class="tile span-4 row-2 picker"> <!-- big tile with the SVG car -->
+        <form id="request-form" class="request-layout" novalidate> <!-- ONE form around both tiles (display: contents), so "What is wrong?" can sit under the car. novalidate: we show our own errors beside fields -->
+        <div class="tile span-4 picker"> <!-- left tile: the SVG car, part buttons and "What is wrong?" -->
           <div class="tile-head"><p class="tile-title">What needs fixing?</p><span class="tile-label">Tap a part</span></div> <!-- tile title -->
-          <svg viewBox="0 0 800 330" role="group" aria-label="Car parts"> <!-- flat car drawing; each part can be tapped -->
-            <ellipse class="car-shadow" cx="410" cy="300" rx="350" ry="16" /> <!-- shadow under the car -->
-            <path class="car-part car-body" data-part="paint" tabindex="0" role="button" aria-label="Paint and body"
-              d="M765 250 L672 250 A62 62 0 0 0 548 250 L252 250 A62 62 0 0 0 128 250 L58 250 C46 226 50 200 80 190 L122 180 C176 170 226 166 268 160 C318 118 366 98 436 96 L500 96 C560 98 602 126 638 160 L716 172 C752 180 770 208 765 250 Z" /> <!-- car body = Paint and body -->
-            <path class="car-glass" d="M290 160 C328 126 368 110 432 108 L458 108 L458 160 Z" /> <!-- front window -->
-            <path class="car-glass" d="M474 108 L500 108 C548 110 584 132 614 160 L474 160 Z" /> <!-- rear window -->
-            <path class="car-line" d="M466 104 L466 244 M300 166 L300 244 M628 166 L628 214" /> <!-- door lines -->
-            <g class="car-part" data-part="engine" tabindex="0" role="button" aria-label="Engine"> <!-- engine (Enter or Space also works) -->
+          <svg class="part-car" viewBox="0 0 800 330" role="group" aria-label="Car parts"> <!-- flat car drawing; each part can be tapped. The picked part lifts out with CSS only (app.css) -->
+            <defs> <!-- soft gradients and blur used by the drawing -->
+              <linearGradient id="pc-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#343d44"/><stop offset=".45" stop-color="#252c31"/><stop offset="1" stop-color="#181c20"/></linearGradient> <!-- body: lighter on top -->
+              <linearGradient id="pc-body-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6a5e"/><stop offset=".5" stop-color="#d9362b"/><stop offset="1" stop-color="#8f1f18"/></linearGradient> <!-- body when Paint is picked -->
+              <linearGradient id="pc-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a3a46"/><stop offset=".6" stop-color="#121a20"/><stop offset="1" stop-color="#0b0f12"/></linearGradient> <!-- tinted glass -->
+              <linearGradient id="pc-part" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38424a"/><stop offset="1" stop-color="#20262b"/></linearGradient> <!-- engine, battery, AC -->
+              <radialGradient id="pc-tyre" cx=".5" cy=".5" r=".5"><stop offset=".6" stop-color="#1c2125"/><stop offset=".85" stop-color="#121518"/><stop offset="1" stop-color="#0a0c0e"/></radialGradient> <!-- rubber -->
+              <radialGradient id="pc-disc" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#7d8891"/><stop offset="1" stop-color="#3b444b"/></radialGradient> <!-- brake disc metal -->
+              <linearGradient id="pc-beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfe6ff" stop-opacity=".85"/><stop offset="1" stop-color="#cfe6ff" stop-opacity="0"/></linearGradient> <!-- headlight beam -->
+              <linearGradient id="pc-shine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#ffd2cd" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient> <!-- shine that passes over the paint -->
+              <clipPath id="pc-body-clip"><path d="M765 250 L672 250 A62 62 0 0 0 548 250 L252 250 A62 62 0 0 0 128 250 L58 250 C46 226 50 200 80 190 L122 180 C176 170 226 166 268 160 C318 118 366 98 436 96 L500 96 C560 98 602 126 638 160 L716 172 C752 180 770 208 765 250 Z"/></clipPath> <!-- keeps the shine inside the body -->
+              <filter id="pc-blur" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="7"/></filter> <!-- soft floor shadow -->
+            </defs>
+            <ellipse class="car-shadow" cx="410" cy="306" rx="360" ry="13" filter="url(#pc-blur)" /> <!-- soft shadow under the car -->
+            <ellipse class="wheel-shadow" cx="190" cy="316" rx="62" ry="7" filter="url(#pc-blur)" /><ellipse class="wheel-shadow" cx="610" cy="316" rx="62" ry="7" filter="url(#pc-blur)" /> <!-- darker contact shadow under each tyre -->
+            <g class="car-part part-paint" data-part="paint" tabindex="0" role="button" aria-label="Paint and body"><g class="float"> <!-- body, glass and lines = Paint and body -->
+              <path class="car-body" d="M765 250 L672 250 A62 62 0 0 0 548 250 L252 250 A62 62 0 0 0 128 250 L58 250 C46 226 50 200 80 190 L122 180 C176 170 226 166 268 160 C318 118 366 98 436 96 L500 96 C560 98 602 126 638 160 L716 172 C752 180 770 208 765 250 Z" /> <!-- car body -->
+              <path class="car-glass" d="M290 160 C328 126 368 110 432 108 L458 108 L458 160 Z" /> <!-- front window -->
+              <path class="car-glass" d="M474 108 L500 108 C548 110 584 132 614 160 L474 160 Z" /> <!-- rear window -->
+              <path class="car-line" d="M466 104 L466 244 M300 166 L300 244 M628 166 L628 214 M330 200 L352 200 M496 200 L518 200" /> <!-- door lines and handles -->
+              <path class="car-gleam" d="M86 194 C200 176 420 168 712 178 M276 156 C322 116 372 101 440 99 L498 99 M312 152 L346 120 M490 154 L512 116" /> <!-- thin light reflections on body and glass -->
+              <g clip-path="url(#pc-body-clip)"><rect class="car-shine" x="-260" y="80" width="200" height="190" fill="url(#pc-shine)" /></g> <!-- red shine (Paint picked) -->
+            </g></g>
+            <g class="car-part part-engine" data-part="engine" tabindex="0" role="button" aria-label="Engine"><g class="float"> <!-- engine (Enter or Space also works) -->
               <rect x="604" y="176" width="88" height="46" rx="9" /> <!-- engine block -->
               <rect x="614" y="166" width="14" height="12" rx="3" /><rect x="636" y="166" width="14" height="12" rx="3" /><rect x="658" y="166" width="14" height="12" rx="3" /> <!-- three cylinders -->
-            </g> <!-- end of part group -->
-            <g class="car-part" data-part="battery" tabindex="0" role="button" aria-label="Battery"> <!-- battery -->
+              <path class="part-detail" d="M614 190 H682 M614 202 H682" /> <!-- cooling ribs -->
+            </g></g>
+            <g class="car-part part-battery" data-part="battery" tabindex="0" role="button" aria-label="Battery"><g class="float"> <!-- battery -->
               <rect x="552" y="190" width="40" height="30" rx="5" /><rect x="558" y="182" width="8" height="8" rx="2" /><rect x="578" y="182" width="8" height="8" rx="2" /> <!-- battery box and terminals -->
-            </g> <!-- end of part group -->
-            <g class="car-part" data-part="ac" tabindex="0" role="button" aria-label="AC and radiator"> <!-- AC and radiator -->
+              <path class="part-detail" d="M559 205 H567 M579 205 H587 M583 201 V209" /> <!-- minus and plus -->
+            </g></g>
+            <g class="car-part part-ac" data-part="ac" tabindex="0" role="button" aria-label="AC and radiator"><g class="float"> <!-- AC and radiator -->
               <rect x="726" y="186" width="22" height="50" rx="4" /> <!-- radiator -->
-              <path d="M732 192 V230 M737 192 V230 M742 192 V230" stroke-width="1.5" /> <!-- fins -->
-            </g> <!-- end of part group -->
-            <g class="car-part" data-part="lights" tabindex="0" role="button" aria-label="Lights"> <!-- lights -->
-              <path d="M738 182 C752 184 762 192 764 204 L744 200 Z" /><rect x="58" y="196" width="16" height="18" rx="4" /> <!-- headlight and tail light -->
-            </g> <!-- end of part group -->
-            <g class="car-part" data-part="tyres" tabindex="0" role="button" aria-label="Tyres" fill-rule="evenodd"> <!-- tyres -->
-              <path d="M134 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M156 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /> <!-- rear tyre (ring shape) -->
-              <path d="M554 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M576 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /> <!-- front tyre -->
-            </g> <!-- end of part group -->
-            <g class="car-part" data-part="brakes" tabindex="0" role="button" aria-label="Brakes"> <!-- brakes -->
-              <circle cx="190" cy="262" r="24" /><circle cx="610" cy="262" r="24" /> <!-- brake discs inside the wheels -->
-            </g> <!-- end of part group -->
+              <path class="part-detail" d="M732 192 V230 M737 192 V230 M742 192 V230" /> <!-- fins -->
+            </g></g>
+            <g class="car-part part-lights" data-part="lights" tabindex="0" role="button" aria-label="Lights"><g class="float"> <!-- lights -->
+              <path class="light-beam" d="M762 190 L800 172 L800 232 L760 206 Z" fill="url(#pc-beam)" /> <!-- soft beam (shown when Lights is picked) -->
+              <path class="headlight" d="M738 182 C752 184 762 192 764 204 L744 200 Z" /><rect class="taillight" x="58" y="196" width="16" height="18" rx="4" /> <!-- headlight and tail light -->
+            </g></g>
+            <g class="car-part part-tyres" data-part="tyres" tabindex="0" role="button" aria-label="Tyres" fill-rule="evenodd"><g class="float"> <!-- tyres -->
+              <g class="wheel"><path class="tyre" d="M134 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M156 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /><circle class="rim" cx="190" cy="262" r="33" /><path class="spokes" d="M190 250 L190 230 M201.4 258.3 L220.4 252.1 M197.1 271.7 L208.8 287.9 M182.9 271.7 L171.2 287.9 M178.6 258.3 L159.6 252.1" /></g> <!-- rear tyre, rim and spokes -->
+              <g class="wheel"><path class="tyre" d="M554 262 a56 56 0 1 0 112 0 a56 56 0 1 0 -112 0 Z M576 262 a34 34 0 1 0 68 0 a34 34 0 1 0 -68 0 Z" /><circle class="rim" cx="610" cy="262" r="33" /><path class="spokes" d="M610 250 L610 230 M621.4 258.3 L640.4 252.1 M617.1 271.7 L628.8 287.9 M602.9 271.7 L591.2 287.9 M598.6 258.3 L579.6 252.1" /></g> <!-- front tyre -->
+            </g></g>
+            <g class="car-part part-brakes" data-part="brakes" tabindex="0" role="button" aria-label="Brakes" fill-rule="evenodd"><g class="float"> <!-- brakes -->
+              <path class="disc disc-rear" d="M168 262 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z M196.3 249.9 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M201.8 266.6 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M187.5 277 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M173.2 266.6 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M178.7 249.9 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z" /> <!-- rear brake disc with holes -->
+              <path class="disc disc-front" d="M588 262 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0 Z M616.3 249.9 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M621.8 266.6 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M607.5 277 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M593.2 266.6 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z M598.7 249.9 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0 Z" /> <!-- front brake disc -->
+            </g></g>
           </svg> <!-- end of drawing -->
           <div class="picked"><span class="tile-label">You picked</span><strong id="picked-name">Nothing yet</strong></div> <!-- name of the chosen part -->
           <div class="chips" id="part-chips" aria-label="Parts"></div> <!-- pill buttons for the parts, added by client.js -->
+          <label class="field picker-wrong">What is wrong? <textarea name="description" rows="3" maxlength="500" placeholder="For example: the engine gets too hot in traffic"></textarea><span class="field-error"></span></label> <!-- what is wrong (part of the same form) -->
+          <label class="field">Address <input name="address" maxlength="200" placeholder="House, street, area" autocomplete="street-address" /><span class="field-error"></span></label> <!-- exact address, under "What is wrong?" so both cards end at about the same height; (only the accepted mechanic sees it) -->
         </div> <!-- end of box -->
 
-        <div class="tile span-2 row-2" id="form-tile"> <!-- request form tile -->
+        <div class="tile span-2" id="form-tile"> <!-- right tile: car, offer, location, send -->
           <div class="tile-head"><p class="tile-title">New request</p></div> <!-- tile title -->
-          <form id="request-form" novalidate> <!-- novalidate: we show our own errors beside fields -->
-            <label class="field">Car <select name="car_id" id="car-select"></select><span class="field-error"></span></label> <!-- choose one of your cars -->
-            <label class="field">What is wrong? <textarea name="description" maxlength="500" placeholder="For example: the engine gets too hot in traffic"></textarea><span class="field-error"></span></label> <!-- what is wrong -->
+            <div class="field" id="car-pick"> <!-- choose one of your cars -->
+              <label for="car-select">Car</label>
+              <select name="car_id" id="car-select"></select>
+              <button class="btn-ghost btn-sm add-car-btn" type="button" id="add-car-btn" hidden>Add a car</button> <!-- only when there is no car: opens the add-car popup -->
+              <span class="field-error"></span>
+            </div>
             <label class="field">Your offer (Rs.) <input type="number" name="offer_price" min="100" step="50" inputmode="numeric" placeholder="1500" /><span class="field-error"></span></label> <!-- offer price -->
             <div class="field">Location
               <div class="row"><button class="btn-ghost btn-sm" type="button" id="use-location">Use my location</button><select id="area-select" aria-label="Area"></select></div> <!-- location buttons -->
               <span class="hint" id="location-hint">Using the centre of Wah Cantt. Drag the pin to your exact place.</span> <!-- explains which location is used -->
               <div class="map map-pick" id="pick-map" aria-label="Map: drag the pin to your location"></div> <!-- small map with a draggable pin -->
             </div> <!-- end of box -->
-            <label class="field">Address <input name="address" maxlength="200" placeholder="House, street, area" autocomplete="street-address" /><span class="field-error"></span></label> <!-- exact address (only the accepted mechanic sees it) -->
             <input type="hidden" name="part" /> <!-- chosen part, set by client.js -->
             <p class="form-msg" id="request-msg" role="alert"></p> <!-- server errors appear here -->
             <button class="btn" type="submit" id="request-send">Send request</button> <!-- send the request -->
-          </form> <!-- end of form -->
         </div> <!-- end of box -->
+        </form> <!-- end of the request form -->
 
         <div class="tile span-2" id="job-tile"></div> <!-- current request tile, drawn by client.js -->
 
@@ -131,11 +155,16 @@
             <label class="field">Model <input name="model" maxlength="40" placeholder="Corolla" /><span class="field-error"></span></label> <!-- model -->
             <label class="field">Year <input type="number" name="year" min="1960" max="2035" inputmode="numeric" placeholder="2018" /><span class="field-error"></span></label> <!-- year -->
             <p class="form-msg" id="car-msg" role="alert"></p> <!-- errors appear here -->
-            <button class="btn" type="submit" id="car-save">Save car</button> <!-- save -->
+            <div class="row"><button class="btn" type="submit" id="car-save">Save car</button><button class="btn-ghost only-in-sheet" type="button" id="car-cancel">Cancel</button></div> <!-- save; Cancel only in the popup -->
           </form> <!-- end of form -->
         </div> <!-- end of box -->
       </div> <!-- end of box -->
     </section> <!-- end of view -->
+    <!-- Add-a-car popup: the same #car-form from My cars is moved in here while it is open (bottom sheet on phones) -->
+    <dialog class="sheet" id="car-dialog" aria-labelledby="car-dialog-title">
+      <p class="tile-title" id="car-dialog-title">Add a car</p>
+      <div id="car-dialog-body"></div>
+    </dialog>
   </main> <!-- end of main area -->
 
   <script src="/socket.io/socket.io.js"></script> <!-- Socket.IO client, served by the server -->
@@ -145,6 +174,5 @@
   <script src="/js/map.js"></script> <!-- our small map wrapper -->
   <script src="/js/chat.js"></script> <!-- chat drawer -->
   <script src="/js/client.js"></script> <!-- client dashboard logic -->
-  <script src="/js/repair-scene.js"></script> <!-- builds the background scene (decoration only) -->
 </body> <!-- end of page body -->
 </html> <!-- end of document -->

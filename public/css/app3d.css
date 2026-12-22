@@ -1,0 +1,18 @@
+/* 3D car background for the login / sign-up page only (canvas added by js/app3d.js).
+   Dashboards keep a plain dark background and solid cards. */
+
+/* Fixed layer behind everything, never catches clicks */
+.app3d { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse 80% 70% at 62% 42%, #26303a 0%, #1a1e22 55%, #15181b 100%); }
+.app3d canvas { width: 100%; height: 100%; display: block; }
+.app3d-still svg { position: absolute; right: 4vw; bottom: 8vh; width: min(70vw, 760px); opacity: .5; } /* no WebGL: still car */
+
+/* Login page: see-through on both sides so the car shows */
+body.has-3d .auth-hero { background: linear-gradient(90deg, rgba(21, 24, 27, .55), rgba(21, 24, 27, .15)); } /* no blur, so the car stays sharp */
+body.has-3d .auth .card { background: rgba(31, 36, 40, .6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  animation: card-in .5s ease both; }
+@keyframes card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  body.has-3d .auth .card { animation: none; }
+}

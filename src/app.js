@@ -42,8 +42,14 @@ app.use( // add security headers
         upgradeInsecureRequests: null, // off, so http://localhost keeps working
       },
     },
+    // OpenStreetMap blocks tile requests without a Referer. This sends only our site name (not the full page address) to other sites.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   })
 );
+
+// Tab icon: a small red "AL" square (no file request ends in a 404)
+const FAVICON = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#15181B"/><text x="32" y="43" font-family="Arial Black,Arial,sans-serif" font-size="28" font-weight="900" text-anchor="middle" fill="#F3F1EA">A<tspan fill="#FF4033">L</tspan></text></svg>';
+app.get('/favicon.ico', (req, res) => res.type('image/svg+xml').set('Cache-Control', 'public, max-age=86400').send(FAVICON));
 
 app.use(express.json()); // read JSON request bodies into req.body
 // The session middleware is kept in a variable so Socket.IO can use the same login

@@ -80,15 +80,90 @@ select { appearance: none; background-image: linear-gradient(45deg, transparent 
 .switch:disabled { opacity: .55; cursor: not-allowed; }
 
 /* ---------- Car picker (client) ---------- */
-.picker svg { width: 100%; height: auto; display: block; margin: 6px 0 14px; } /* scales with the tile */
-.car-part { fill: #2a3136; stroke: #56616a; stroke-width: 2; cursor: pointer; transition: fill .25s, stroke .25s, filter .25s; } /* each part */
-.car-part:hover, .car-part:focus { stroke: var(--lane); outline: none; } /* hover and keyboard focus */
-.car-part.on { fill: var(--red); stroke: #ffb3ad; filter: drop-shadow(0 0 12px rgba(255, 64, 51, .85)); } /* chosen part lights up red */
-.car-body { fill: #22282d; } /* body is darker so the parts stand out */
-.car-body.on { fill: rgba(255, 64, 51, .55); } /* paint chosen: whole body glows */
-.car-glass { fill: #10161b; stroke: #3a444c; stroke-width: 2; pointer-events: none; } /* windows, not clickable */
+/* Request form: ONE <form> around both tiles. display: contents lets the two tiles sit in the grid as if the form were not there. */
+.request-layout { display: contents; }
+.request-layout > .tile { align-self: start; } /* each card is as tall as its own content, never stretched */
+.picker svg { width: 100%; height: auto; max-height: 290px; display: block; margin: 0 0 8px; } /* scales with the tile, but stays short */
+.picker .picked { margin-bottom: 8px; }
+.picker-wrong { margin-top: 16px; }
+.picker .picker-wrong + .field { margin-top: 14px; } /* Address under it */
+.request-layout [hidden] { display: none !important; } /* hidden always hides (buttons set their own display) */
+@media (min-width: 721px) { .request-layout .map-pick { height: 140px; } } /* shorter map on desktop so both cards end together */
+.picker-wrong textarea { min-height: 0; } /* rows="3" sets the height */
+#car-pick .add-car-btn { align-self: flex-start; } /* small button in the Car field when there is no car */
+#form-tile { display: flex; flex-direction: column; gap: 14px; } /* same spacing the inner form used to give */
+#form-tile .tile-head { margin-bottom: 0; }
+/* Add-a-car popup (the My cars form is moved in here) */
+.only-in-sheet { display: none; } /* Cancel shows only inside the popup */
+.sheet .only-in-sheet { display: inline-flex; }
+.sheet { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100dvh - 32px); overflow: auto; width: min(420px, calc(100vw - 32px)); padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--panel); color: var(--lane); box-shadow: 0 24px 60px rgba(0, 0, 0, .5); }
+.sheet::backdrop { background: rgba(0, 0, 0, .6); }
+.sheet .tile-title { margin-bottom: 14px; }
+.sheet[open] { animation: sheet-in .25s ease both; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@media (max-width: 720px) { /* phones: bottom sheet */
+  .sheet { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none; } }
+/* Each part: dark metal, thin outline, small shadow. The three filter steps always have the same shape so they blend smoothly. */
+.car-part { fill: url(#pc-part); stroke: #56616a; stroke-width: 2; cursor: pointer; outline: none;
+  filter: brightness(1) drop-shadow(0 2px 2px rgba(0, 0, 0, .45)) drop-shadow(0 0 0 rgba(255, 64, 51, 0));
+  transition: transform .5s cubic-bezier(.25, .8, .3, 1), filter .5s ease, fill .3s, stroke .3s; }
+.car-part:hover, .car-part:focus-visible { stroke: var(--lane); } /* hover and keyboard focus */
+.car-part.on { fill: var(--red); stroke: #ffb3ad; /* chosen part: red, soft glow, and a softer, lower shadow because it is lifted */
+  filter: brightness(1.05) drop-shadow(0 12px 8px rgba(0, 0, 0, .3)) drop-shadow(0 0 10px rgba(255, 64, 51, .75)); }
+.part-car:has(.car-part.on) .car-part:not(.on) { filter: brightness(.6) drop-shadow(0 2px 2px rgba(0, 0, 0, .45)) drop-shadow(0 0 0 rgba(255, 64, 51, 0)); } /* the rest stays still, a little dimmed */
+
+/* Body, glass, reflections, shadows */
+.car-body { fill: url(#pc-body); transition: fill .3s; } /* soft gradient, lighter on top */
+.part-paint.on .car-body { fill: url(#pc-body-red); }
+.car-glass { fill: url(#pc-glass); stroke: #3a444c; stroke-width: 2; pointer-events: none; } /* windows, not clickable */
 .car-line { stroke: #3a444c; stroke-width: 2; fill: none; pointer-events: none; } /* door lines */
-.car-shadow { fill: rgba(0, 0, 0, .45); } /* ground shadow */
+.car-gleam { fill: none; stroke: rgba(243, 241, 234, .16); stroke-width: 1.5; stroke-linecap: round; pointer-events: none; } /* thin light reflections */
+.car-shine { opacity: 0; pointer-events: none; }
+.part-paint.on .car-shine { animation: car-shine 4s ease-in-out .15s infinite; } /* a red shine passes over the body */
+.part-detail { fill: none; stroke: rgba(0, 0, 0, .4); stroke-width: 1.5; pointer-events: none; }
+.car-shadow { fill: rgba(0, 0, 0, .6); transition: opacity .5s; } /* soft floor shadow */
+.wheel-shadow { fill: rgba(0, 0, 0, .75); transform-box: fill-box; transform-origin: center; transition: opacity .5s, transform .5s; }
+.part-car:has(.part-tyres.on) .wheel-shadow { opacity: .4; transform: scaleX(.8); } /* tyres lifted: lighter shadow */
+.part-car:has(.part-paint.on) .car-shadow { opacity: .75; }
+
+/* Wheels, brakes, lights */
+.tyre { fill: url(#pc-tyre); }
+.part-tyres.on .tyre { fill: var(--red); }
+.rim { fill: #1a1f23; stroke: #4a545c; stroke-width: 1.5; }
+.spokes { fill: none; stroke: #6f7a83; stroke-width: 4; stroke-linecap: round; }
+.part-tyres.on .spokes { stroke: #ffb3ad; }
+.disc { fill: url(#pc-disc); }
+.part-brakes.on .disc { fill: var(--red); }
+.headlight { fill: #55636e; }
+.taillight { fill: #5a2622; }
+.part-lights.on .headlight { fill: #eef6ff; } /* lights switch on */
+.part-lights.on .taillight { fill: var(--red); }
+.light-beam { opacity: 0; stroke: none; pointer-events: none; }
+.part-lights.on .light-beam { opacity: 1; transform: translateX(8px); }
+
+/* Moves of the picked part (CSS transform only, about 500 ms, then a very slow float) */
+.wheel, .disc, .headlight, .taillight, .light-beam { transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.25, .8, .3, 1), opacity .5s ease, fill .3s; }
+.part-engine.on, .part-battery.on, .part-ac.on { transform: translateY(-18px); }
+.part-tyres.on { transform: translateY(-14px); }
+.part-tyres.on .wheel { transform: rotate(-10deg) scaleX(.96); } /* slight tilt */
+.part-brakes.on .disc-rear { transform: translateX(-10px); } /* discs move out */
+.part-brakes.on .disc-front { transform: translateX(10px); }
+.part-lights.on .headlight { transform: translateX(8px); } /* lights move forward */
+.part-lights.on .taillight { transform: translateX(-8px); }
+.part-paint.on { transform: translateY(-6px); }
+@property --amp { syntax: '<number>'; inherits: false; initial-value: 0; } /* float height, eased in and out */
+.car-part > .float { --amp: 0; transition: --amp .5s ease; animation: part-float 3s ease-in-out infinite; }
+.car-part.on > .float { --amp: 3.5; } /* 3-4 px up and down, one cycle about 3 s */
+@keyframes part-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--amp) * -1px)); } }
+@keyframes car-shine { 0% { opacity: 1; transform: translateX(0); } 40% { opacity: 1; transform: translateX(1050px); } 41%, 100% { opacity: 0; transform: translateX(1050px); } }
+@media (prefers-reduced-motion: reduce) { /* only the red highlight */
+  .part-car .car-part, .part-car .car-part * { transition: none !important; animation: none !important; }
+  .part-car .car-part.on, .part-car .car-part.on * { transform: none !important; }
+  .part-car .light-beam { opacity: 0 !important; }
+  .part-car:has(.car-part.on) .car-part:not(.on) { filter: none; }
+}
 .picked { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; } /* "You picked" line */
 .picked strong { font-family: var(--display); font-size: 1.4rem; text-transform: uppercase; color: var(--red); } /* part name */
 

@@ -281,9 +281,9 @@ function buildCar(m) { // m = the materials
 }
 
 // ---------- Scene ----------
-export function createCarScene(canvas, { useGlb = false } = {}) { // called by home.js
+export function createCarScene(canvas, { useGlb = false, maxPixelRatio = 1.75 } = {}) { // called by home.js and app3d.js (the login page passes a lower maxPixelRatio)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); // draws on our canvas, transparent background
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75)); // sharp, but at most 1.75 pixels per CSS pixel (speed)
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, maxPixelRatio)); // sharp, but at most 1.75 pixels per CSS pixel (speed)
   renderer.outputColorSpace = THREE.SRGBColorSpace; // correct colours
   renderer.toneMapping = THREE.ACESFilmicToneMapping; // film-like light curve
   renderer.toneMappingExposure = 1.05; // overall brightness
@@ -481,5 +481,5 @@ export function createCarScene(canvas, { useGlb = false } = {}) { // called by h
   let triangles = 0; // count triangles (must stay under 150k)
   scene.traverse((o) => { if (o.isMesh) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; }); // add up every mesh
 
-  return { state, cam, view, pointer, resize, render, screenPoint, partAt, triangles: Math.round(triangles) }; // what home.js may use
+  return { state, cam, view, pointer, resize, render, screenPoint, partAt, triangles: Math.round(triangles), car }; // what home.js and app3d.js may use
 }

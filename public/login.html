@@ -8,6 +8,10 @@
   <title>Auto Link - Log in</title> <!-- tab title -->
   <link rel="icon" href="data:," /> <!-- empty icon (avoids a 404 error) -->
   <link rel="stylesheet" href="/css/style.css" /> <!-- shared styles -->
+  <link rel="stylesheet" href="/css/app3d.css" /> <!-- 3D car background and glass cards -->
+  <script type="importmap" nonce="__NONCE__">
+    { "imports": { "three": "/vendor/three/build/three.module.js", "three/addons/": "/vendor/three/examples/jsm/" } }
+  </script> <!-- tells the browser where three.js is (nonce filled in by the server) -->
 </head>
 <body>
   <div class="auth"> <!-- two columns on desktop, one on phones -->
@@ -49,5 +53,6 @@
     </section> <!-- end of right side -->
   </div> <!-- end of layout -->
   <script src="/js/auth.js"></script> <!-- form logic: tabs, checks, login and register -->
+  <script type="module" src="/js/app3d.js"></script> <!-- 3D car background (same car as the home page) -->
 </body>
 </html>

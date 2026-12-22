@@ -94,8 +94,27 @@
     else $('car-list').replaceChildren(...cars.map((c) => el('div', { class: 'card request-card' }, // one card per car
       el('div', {}, el('p', { class: 'offer-name', text: `${c.make} ${c.model}` }), el('p', { text: `Model year ${c.year}` })), // car name and year
       el('span', { class: 'tag tag-grey', text: 'Saved' })))); // small tag
+    $('add-car-btn').hidden = cars.length > 0; // "Add a car" in the Car field only when there is no car
+    carSelect.hidden = !cars.length; // empty dropdown is hidden
     renderHead(); // update the header
   }
+
+  // Add-a-car popup: it borrows the same form as My cars (moved in while open, moved back after), so there is one add-car feature
+  const carDialog = $('car-dialog'), carForm = $('car-form'), carFormHome = carForm.parentElement;
+  function openCarDialog() {
+    $('car-dialog-body').append(carForm); // move the form into the popup
+    carDialog.showModal(); // modal: Esc closes it, focus stays inside
+    carForm.elements.make.focus();
+  }
+  function closeCarDialog() { if (carDialog.open) carDialog.close(); } // the 'close' event below puts the form back
+  carDialog.addEventListener('close', () => { // closed by Cancel, Esc or after saving
+    carForm.reset(); ['make', 'model', 'year'].forEach((n) => fieldError(carForm, n, '')); $('car-msg').textContent = ''; // nothing changed, no old errors
+    carFormHome.append(carForm); // back to My cars
+    $('add-car-btn').focus({ preventScroll: true });
+  });
+  carDialog.addEventListener('click', (e) => { if (e.target === carDialog) closeCarDialog(); }); // tap outside the box closes it
+  $('add-car-btn').addEventListener('click', openCarDialog);
+  $('car-cancel').addEventListener('click', closeCarDialog);
 
   $('car-form').addEventListener('submit', (e) => { // Add a car form
     e.preventDefault(); // stay on the page
@@ -106,12 +125,16 @@
     fieldError(f, 'year', year >= 1960 && year <= 2035 ? '' : 'Enter a year from 1960'); // year check
     if (!make || !model || !(year >= 1960 && year <= 2035)) return; // stop on errors
     press($('car-save'), async () => { // save with button feedback
-      await api('/cars', { method: 'POST', body: { make, model, year } }); // save
+      const { car } = await api('/cars', { method: 'POST', body: { make, model, year } }); // save
       f.reset(); // empty the form
       toast('Car saved'); // success message
       const first = !cars.length; // was this the first car?
+      const inPopup = carDialog.open; // saved from the request form's popup?
       await loadCars(); // reload the list
-      if (first) location.hash = '#home'; // go on to the request form
+      carSelect.value = car.id; renderHead(); // the new car is chosen in the request form
+      fieldError(form, 'car_id', ''); // clear "Add a car first"
+      if (inPopup) closeCarDialog(); // back to the request form
+      else if (first) location.hash = '#home'; // go on to the request form
     }, $('car-msg')); // errors under the form
   });
 
